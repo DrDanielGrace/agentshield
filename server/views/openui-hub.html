@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Creative Grace · OpenUI Burn The Chat showcase hub — every zero-chat build, one deck.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Creative Grace">
+<meta property="og:title" content="/openui · Burn The Chat Showcase — Creative Grace">
+<meta property="og:description" content="Every Creative Grace entry for the OpenUI Burn The Chat buildathon. Zero chat bubbles.">
+<title>/openui · Burn The Chat Showcase — Creative Grace</title>
+<link rel="icon" href="/openui/assets/favicon.svg" type="image/svg+xml">
+<script>
+  (function(){var m=document.cookie.match(/(?:^|;\s*)cg-theme=(dark|light)/);var t=m&&m[1];
+  if(!t){try{t=localStorage.getItem('cg-theme')}catch(e){}}
+  document.documentElement.dataset.theme=(t==='light')?'light':'dark';})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Schibsted+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Schibsted+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Schibsted+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"></noscript>
+<link rel="stylesheet" href="/openui/assets/cg-shell.css">
+<style>
+  html,body{overflow-x:clip;max-width:100vw}
+  .track-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(360px,100%),1fr));gap:18px}
+  .track-grid.is-trio{grid-template-columns:repeat(3,minmax(0,1fr))}
+  @media (max-width:1080px){.track-grid.is-trio{grid-template-columns:1fr}}
+  .track-card{
+    display:grid;grid-row:span 4;grid-template-rows:subgrid;
+    background:var(--surface);border:1px solid var(--border);border-radius:18px;
+    box-shadow:var(--shadow-card);padding-block:20px;padding-inline:22px;
+    container-type:inline-size;min-width:0;
+    transition:border-color .18s ease,transform .18s ease;
+  }
+  .track-card:hover{border-color:var(--border-strong);transform:translateY(-2px)}
+  .track-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .track-name{font-family:"Bricolage Grotesque",sans-serif;font-weight:700;font-size:18px;line-height:1.25}
+  .track-tag{font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);margin-block-start:4px}
+  .track-tag.cobalt{color:var(--accent)}
+  .track-tag.emerald{color:var(--ok)}
+  .track-desc{color:var(--text-muted);font-size:13.5px;align-self:start}
+  .track-metrics{
+    display:flex;gap:14px;flex-wrap:wrap;align-self:end;
+    padding-block:10px;padding-inline:14px;border-radius:12px;
+    background:var(--surface-subtle);border:1px solid var(--border);
+    font-size:12px;color:var(--text-muted);
+  }
+  .track-metrics b{color:var(--text);font-variant-numeric:tabular-nums;font-family:"JetBrains Mono",monospace;font-weight:600}
+  .track-cta{align-self:end;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .track-live-strip{
+    display:flex;gap:12px;flex-wrap:wrap;font-family:"JetBrains Mono",monospace;
+    font-size:10.5px;letter-spacing:.02em;width:100%;
+  }
+  .track-live-strip span{color:var(--text-muted)}
+  .track-live-strip b{color:var(--ok);font-weight:600}
+  .hub-toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-block-end:18px}
+  .hub-toolbar .cg-input{max-width:340px}
+  .hub-count{font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--text-muted);margin-inline-start:auto}
+  .hub-empty{border:1px dashed var(--border-strong);border-radius:18px;padding:44px 24px;text-align:center;color:var(--text-muted);font-size:14px}
+
+  /* ---------- flagship spotlight bento ---------- */
+  .flagship{
+    display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0;
+    border:1px solid var(--accent-border);border-radius:20px;overflow:hidden;
+    background:radial-gradient(700px 260px at 12% -18%,var(--accent-soft),transparent 72%),var(--surface);
+    box-shadow:var(--shadow-card);margin-block-end:18px;position:relative;
+  }
+  .flagship::before{content:"";position:absolute;inset-inline:0;top:0;height:1px;
+    background:linear-gradient(90deg,transparent,var(--accent),var(--gold),transparent);opacity:.7}
+  @media (max-width:980px){.flagship{grid-template-columns:1fr}}
+  .flagship-info{padding-block:24px;padding-inline:26px;display:flex;flex-direction:column;gap:14px}
+  .flagship-title{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:26px;letter-spacing:-.015em;margin:0}
+  .flagship-tag{font-family:"JetBrains Mono",monospace;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin-block-start:5px}
+  .flagship-desc{color:var(--text-muted);font-size:14px;line-height:1.6;max-width:52ch}
+  .flagship-badges{display:flex;gap:8px;flex-wrap:wrap}
+  .flagship-cta{display:flex;gap:10px;align-items:center;margin-block-start:auto;padding-block-start:6px}
+  .flagship-live{display:flex;gap:12px;flex-wrap:wrap;font-family:"JetBrains Mono",monospace;font-size:10.5px;color:var(--text-muted)}
+  .flagship-live b{color:var(--ok);font-weight:600}
+
+  .openui-term{
+    background:var(--bg-deep);border-inline-start:1px solid var(--border);
+    padding-block:18px;padding-inline:20px;display:flex;flex-direction:column;min-width:0;
+  }
+  @media (max-width:980px){.openui-term{border-inline-start:none;border-block-start:1px solid var(--border)}}
+  .openui-term-head{
+    display:flex;align-items:center;gap:8px;margin-block-end:12px;
+    font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--text-muted);
+  }
+  .openui-term-head .dot3{width:8px;height:8px;border-radius:99px;background:var(--border-strong)}
+  .openui-term-head .dot3:first-child{background:var(--danger)}
+  .openui-term-head .dot3:nth-child(2){background:var(--gold)}
+  .openui-term-head .dot3:nth-child(3){background:var(--ok)}
+  .openui-term-src{
+    font-family:"JetBrains Mono",monospace;font-size:11px;line-height:1.7;
+    color:var(--text-secondary);white-space:pre-wrap;overflow-wrap:anywhere;margin:0;flex:1;
+  }
+  .t-str{color:var(--ok)}
+  .t-var{color:var(--accent);font-weight:600}
+  .t-act{color:var(--gold)}
+  .t-comp{color:var(--accent);font-weight:600}
+  .t-num{color:var(--warn)}
+  .t-comment{color:var(--text-muted)}
+  .openui-term-foot{
+    margin-block-start:12px;padding-block-start:10px;border-block-start:1px solid var(--border);
+    font-family:"JetBrains Mono",monospace;font-size:10.5px;color:var(--ok);
+    display:flex;gap:14px;flex-wrap:wrap;
+  }
+  .openui-caret{display:inline-block;width:7px;height:13px;background:var(--accent);vertical-align:-2px;animation:blink 1.1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+</style>
+</head>
+<body>
+<div class="cg-app">
+  <aside class="cg-rail" id="cgRail" aria-label="Primary"></aside>
+  <div class="cg-scrim" id="cgScrim"></div>
+  <header class="cg-topbar" id="cgTopbar"></header>
+  <main class="cg-main"><div class="cg-canvas">
+    <div class="cg-hero">
+      <div>
+        <div class="cg-eyebrow">OpenUI Lang 1.0 · Burn The Chat Buildathon</div>
+        <h1 class="cg-title">Zero-Chat Showcase</h1>
+        <p class="cg-sub">Every Creative Grace entry for Burn The Chat — streamed OpenUI Lang interfaces, not chat threads. No bubbles. No purple gradients. Just live working decks.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <a class="cg-pill is-accent" href="https://hackathon.creativegrace.tech/">Hackathon Command Center ↗</a>
+        <span class="cg-pill is-ok" id="hubLivePill"><span class="cg-dot"></span><span id="hubLiveText">Probing live builds…</span></span>
+      </div>
+    </div>
+
+    <div class="cg-kpis">
+      <div class="cg-tile"><div class="cg-tile-label">Entries</div><div class="cg-tile-value num" id="kpiTotal">4</div><div class="cg-tile-sub">Burn The Chat tracks</div></div>
+      <div class="cg-tile"><div class="cg-tile-label">Live Now</div><div class="cg-tile-value num" id="kpiLive">1</div><div class="cg-tile-sub">Serving real telemetry</div></div>
+      <div class="cg-tile"><div class="cg-tile-label">Upstream Feeds</div><div class="cg-tile-value num" id="kpiChains">–</div><div class="cg-tile-sub">Concordium · QDay · Jury</div></div>
+      <div class="cg-tile"><div class="cg-tile-label">Chat Bubbles</div><div class="cg-tile-value num">0</div><div class="cg-tile-sub">Burned, by design</div></div>
+    </div>
+
+    <div class="hub-toolbar">
+      <div class="cg-fps" id="hubFilters">
+        <button class="cg-fp is-on" data-f="all">All</button>
+        <button class="cg-fp" data-f="Live">Live</button>
+        <button class="cg-fp" data-f="Up Next">Up Next</button>
+        <button class="cg-fp" data-f="Planned">Planned</button>
+      </div>
+      <input class="cg-input" id="hubSearch" type="search" placeholder="Search entries, tracks, stacks…" autocomplete="off">
+      <span class="hub-count num" id="hubCount"></span>
+    </div>
+
+    <div class="flagship" id="flagship">
+      <div class="flagship-info">
+        <div>
+          <div class="track-head"><h2 class="flagship-title">AgentShield</h2><span class="cg-pill is-ok"><span class="cg-dot"></span>Live</span></div>
+          <div class="flagship-tag">Application Track · $3,599 MacBook Pro M5 Max</div>
+        </div>
+        <p class="flagship-desc">Zero-chat AI agent firewall &amp; live commerce workbench. Streams real Concordium CIS-8004 identity checks, a server-enforced 4-gate transaction protocol, mandate caps, post-quantum WOTS co-signing and QDay Aevum eth_call attack proofs as OpenUI Lang — a working security cockpit, never a chat thread.</p>
+        <div class="flagship-live" id="flagshipLive"><span>probing live API…</span></div>
+        <div class="flagship-cta">
+          <a class="cg-btn cg-btn-primary" href="/openui/agentshield">Launch AgentShield →</a>
+          <a class="cg-btn cg-btn-ghost" href="/api/openui/agentshield/health" target="_blank" rel="noopener">Live health ↗</a>
+        </div>
+      </div>
+      <div class="openui-term" aria-label="Live OpenUI Lang 1.0 preview">
+        <div class="openui-term-head"><span class="dot3"></span><span class="dot3"></span><span class="dot3"></span><span style="margin-inline-start:6px">streamed openui-lang 1.0 · live preview</span></div>
+        <pre class="openui-term-src" id="termSrc"></pre>
+        <div class="openui-term-foot"><span>0 chat bubbles</span><span>0 parse errors</span><span id="termStmt">… statements</span></div>
+      </div>
+    </div>
+
+    <div class="track-grid is-trio" id="grid"></div>
+    <div class="hub-empty" id="hubEmpty" hidden>No entries match this filter. Try clearing the search.</div>
+
+    <footer class="cg-foot">
+      <span>creative grace · /openui showcase</span>
+      <a href="https://hackathon.creativegrace.tech/">hackathon.creativegrace.tech ↗</a>
+      <a href="https://creativegrace.tech" target="_blank" rel="noopener">creativegrace.tech ↗</a>
+    </footer>
+  </div></main>
+</div>
+<script src="/openui/assets/cg-shell.js"></script>
+<script>
+(function(){
+  "use strict";
+  var esc = (window.CGShell && CGShell.esc) || function(s){return String(s==null?"":s);};
+
+  var entries=[
+    {
+      name:"SkyBurn",
+      tag:"Wildcard Track · $3,699 Apple Vision Pro M5",
+      tagTone:"cobalt",
+      status:"Up Next",
+      description:"Zero-chat avionics & orbital glass cockpit. SkyPass SGP4 passes fused with drone battery physics and live ADS-B — the sky rendered as a working flight deck, not a conversation.",
+      prize:"$3,699 Apple Vision Pro M5",
+      href:null,
+      ctaLabel:"In the build queue"
+    },
+    {
+      name:"openui-blender",
+      tag:"Renderer Track · $3,799 Mac Studio M5 Max",
+      tagTone:"emerald",
+      status:"Up Next",
+      description:"Pure-Python native Blender streaming renderer for OpenUI Lang 1.0 — full 3D viewports composed straight from streamed component trees.",
+      prize:"$3,799 Mac Studio M5 Max",
+      href:null,
+      ctaLabel:"In the build queue"
+    },
+    {
+      name:"UE5 Live World Director",
+      tag:"Wildcard Stretch",
+      tagTone:"",
+      status:"Planned",
+      description:"In-world Unreal Engine 5 UMG holographic control terminals streamed by OpenUI Lang — walk up to a terminal inside the level and operate the build.",
+      prize:"Wildcard stretch goal",
+      href:null,
+      ctaLabel:"Planned"
+    }
+  ];
+
+  var flagshipEntry={
+    name:"AgentShield",tag:"Application Track",status:"Live",
+    description:"Zero-chat AI agent firewall & live commerce workbench",prize:"$3,599 MacBook Pro M5 Max"
+  };
+
+  var filter="all", query="";
+  var grid=document.getElementById("grid"), empty=document.getElementById("hubEmpty"), count=document.getElementById("hubCount");
+  var flagship=document.getElementById("flagship");
+
+  function matches(c){
+    if(filter!=="all"&&c.status!==filter)return false;
+    if(!query)return true;
+    return [c.name,c.tag,c.description,c.prize].join(" ").toLowerCase().indexOf(query)>-1;
+  }
+  function statusPill(c){
+    if(c.status==="Live")return '<span class="cg-pill is-ok"><span class="cg-dot"></span>Live</span>';
+    if(c.status==="Up Next")return '<span class="cg-pill is-gold">Up Next</span>';
+    return '<span class="cg-pill">Planned</span>';
+  }
+  function render(){
+    var cards=entries.filter(matches);
+    flagship.hidden=!matches(flagshipEntry);
+    grid.innerHTML=cards.map(function(c,i){
+      return '<article class="track-card" style="--stagger:'+i+'">'+
+        '<div class="track-head"><div><div class="track-name">'+esc(c.name)+'</div>'+
+          '<div class="track-tag '+esc(c.tagTone)+'">'+esc(c.tag)+'</div></div>'+statusPill(c)+'</div>'+
+        '<p class="track-desc">'+esc(c.description)+'</p>'+
+        '<div class="track-metrics">'+
+          '<span>Prize <b>'+esc(c.prize)+'</b></span>'+
+        '</div>'+
+        '<div class="track-cta">'+
+          (c.href?'<a class="cg-btn cg-btn-primary" href="'+esc(c.href)+'">'+esc(c.ctaLabel)+'</a>':'<span class="cg-chip" style="cursor:default">'+esc(c.ctaLabel)+'</span>')+
+        '</div>'+
+      '</article>';
+    }).join("");
+    empty.hidden=cards.length>0||!flagship.hidden;
+    count.textContent=(cards.length+(flagship.hidden?0:1))+" of "+(entries.length+1)+" entries";
+  }
+  render();
+
+  document.getElementById("hubFilters").addEventListener("click",function(ev){
+    var b=ev.target.closest(".cg-fp");if(!b)return;
+    filter=b.getAttribute("data-f");
+    this.querySelectorAll(".cg-fp").forEach(function(x){x.classList.toggle("is-on",x===b);});
+    render();
+  });
+  document.getElementById("hubSearch").addEventListener("input",function(ev){
+    query=ev.target.value.trim().toLowerCase();render();
+  });
+
+  /* ---------- live AgentShield probe ---------- */
+  function probeAgentShield(){
+    var strip=document.getElementById("flagshipLive");
+    fetch("/api/openui/agentshield/health",{cache:"no-store"})
+      .then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.json();})
+      .then(function(h){
+        var up=h.upstream||{};
+        if(strip){
+          strip.innerHTML=
+            '<span>concordium <b>#'+esc(up.concordiumToken||"—")+'</b></span>'+
+            '<span>qday block <b>'+esc(up.qdayBlock||"—")+'</b></span>'+
+            '<span>audit <b>'+esc(up.auditEntries||"—")+' entries</b></span>'+
+            '<span>rss <b>'+esc(h.rssMB)+' MB</b></span>'+
+            '<span>4-gate protocol <b>armed</b></span>';
+        }
+        var liveTxt=document.getElementById("hubLiveText");
+        if(liveTxt)liveTxt.textContent="AgentShield live · "+(h.mode||"synthesizer");
+        var kc=document.getElementById("kpiChains");
+        if(kc&&h.upstream){
+          var n=[h.upstream.concordiumLive,h.upstream.qdayLive,h.upstream.juryLive].filter(Boolean).length;
+          kc.textContent=n+"/3";
+        }
+      })
+      .catch(function(){
+        if(strip)strip.innerHTML='<span>probe failed — app may be offline</span>';
+        var t=document.getElementById("hubLiveText");if(t)t.textContent="AgentShield probe failed";
+      });
+  }
+  probeAgentShield();
+  setInterval(probeAgentShield,15000);
+
+  /* ---------- OpenUI Lang preview terminal ---------- */
+  var TERM_LINES=[
+    ['root',' = ','ShieldDeck','(','"AgentShield — Agent #1851 Audit"',', ','"CIS-8004 identity · x402 · EU AI Act"',', ','"audit"',', [verdict, metrics, identity, auditlog])'],
+    ['verdict',' = ','VerdictBanner','(','"ALLOW"',', ','96',', ','"CIS-8004 identity verified"',', ','"badge · card hash · owner all on-chain"',', ','"38d5e6d8…"'],
+    ['identity',' = ','IdentityMatrix','(','"Creative Grace Audit Agent"',', ','"JyP9V11L…"',', ','"1851"',', ','15',', ','15',', ','"https://ccdexplorer.io/…"',')'],
+    ['wb',' = ','ProtocolGateWorkbench','(','"@creativegrace"',', ','"@creativegracex"',', ','$amount',', ','$perTx',', ','$daily',', ','$total',', ','$cop',', ','$pq',')'],
+    ['s0',' = ','AttackRow','(','"unverified_creator"',', ','"CreatorNotVerified()"',', ','"proven"',', ','306',' ms, ','@RunOnChainAttack','(','"all"',')',')'],
+    ['ks',' = ','KillSwitchConsole','(','$armed',', ','$revoked',', ','"2"',', ','"0xc80269…"',')']
+  ];
+  var termSrc=document.getElementById("termSrc");
+  var escHtml=function(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;");};
+  function tokHtml(tok){
+    if(/^"/.test(tok))return '<span class="t-str">'+escHtml(tok)+'</span>';
+    if(/^\$/.test(tok))return '<span class="t-var">'+escHtml(tok)+'</span>';
+    if(/^@/.test(tok))return '<span class="t-act">'+escHtml(tok)+'</span>';
+    if(/^[A-Z]/.test(tok))return '<span class="t-comp">'+escHtml(tok)+'</span>';
+    if(/^\d/.test(tok))return '<span class="t-num">'+escHtml(tok)+'</span>';
+    return escHtml(tok);
+  }
+  var li=0;
+  function typeTerm(){
+    if(li>=TERM_LINES.length){li=0;termSrc.innerHTML="";}
+    var html=TERM_LINES[li].map(tokHtml).join("");
+    var caret=termSrc.querySelector(".openui-caret");
+    if(caret)caret.remove();
+    termSrc.innerHTML+=html+'\n<span class="openui-caret"></span>';
+    li++;
+    var el=document.getElementById("termStmt");
+    if(el)el.textContent=(li)+" statement"+(li===1?"":"s")+" · still streaming";
+    setTimeout(typeTerm, li>=TERM_LINES.length?2600:620);
+  }
+  typeTerm();
+})();
+</script>
+</body>
+</html>

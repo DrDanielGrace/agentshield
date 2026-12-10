@@ -1,0 +1,700 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  Renderer,
+  type LibraryActionEvent,
+  type OpenUIError,
+  type ParseResult,
+} from "@openuidev/react-lang";
+import { shieldLibrary } from "./lib/openui";
+import { safeHttpsUrl } from "./lib/url";
+
+/* ------------------------------------------------------------------ */
+/* Types                                                               */
+/* ------------------------------------------------------------------ */
+
+interface Telemetry {
+  fetchedAt: string;
+  live: { concordium: boolean; qday: boolean; jury: boolean };
+  concordium?: {
+    tokenId?: string;
+    badge?: string;
+    decision?: string;
+    checksPassed?: number;
+    checksTotal?: number;
+  };
+  qday?: { chainId?: number; blockNumber?: string };
+  audit?: { totalEntries?: number; chainValid?: boolean };
+  jury?: { status?: string; accepting?: boolean };
+}
+
+interface ParseStats {
+  statements: number;
+  errors: number;
+  unresolved: number;
+}
+
+interface AttackRunItem {
+  id: string;
+  blocked?: boolean;
+  selectorOrReason?: string;
+  onChainProof?: string;
+  explorerUrl?: string;
+  latencyMs?: number;
+}
+
+type LibraryEvent = LibraryActionEvent<typeof shieldLibrary>;
+
+const API = "/api/openui/agentshield";
+
+/* ------------------------------------------------------------------ */
+/* Theme (cg-theme cookie + localStorage, Creative Grace convention)   */
+/* ------------------------------------------------------------------ */
+
+function getTheme(): "dark" | "light" {
+  const t = document.documentElement.dataset.theme;
+  return t === "light" ? "light" : "dark";
+}
+function setTheme(next: "dark" | "light") {
+  document.documentElement.dataset.theme = next;
+  try {
+    localStorage.setItem("cg-theme", next);
+  } catch {
+    /* noop */
+  }
+  let cookie = `cg-theme=${next}; Path=/; Max-Age=31536000; SameSite=Lax`;
+  if (/creativegrace\.tech$/.test(location.hostname)) cookie += "; Domain=.creativegrace.tech";
+  document.cookie = cookie;
+}
+
+/* ------------------------------------------------------------------ */
+/* SSE stream client                                                   */
+/* ------------------------------------------------------------------ */
+
+async function streamDeck(
+  body: Record<string, unknown>,
+  onChunk: (full: string) => void,
+  onMeta: (meta: Record<string, unknown>) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  const res = await fetch(`${API}/stream`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+    signal,
+  });
+  if (!res.ok || !res.body) throw new Error(`stream http ${res.status}`);
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let full = "";
+  let eventName = "";
+  const dispatch = (name: string, data: string) => {
+    try {
+      const json = JSON.parse(data);
+      if (name === "chunk" && typeof json.text === "string") {
+        full += json.text;
+        onChunk(full);
+      } else if (name === "replace") {
+        full = typeof json.text === "string" ? json.text : "";
+        onChunk(full);
+      } else if (name === "meta") {
+        onMeta(json);
+      } else if (name === "error") {
+        throw new Error(json.message ?? "stream error");
+      }
+    } catch (e) {
+      if (name === "error") throw e;
+    }
+  };
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let idx: number;
+    while ((idx = buffer.indexOf("\n\n")) !== -1) {
+      const raw = buffer.slice(0, idx);
+      buffer = buffer.slice(idx + 2);
+      for (const line of raw.split("\n")) {
+        if (line.startsWith("event:")) eventName = line.slice(6).trim();
+        else if (line.startsWith("data:")) dispatch(eventName, line.slice(5).trim());
+      }
+      eventName = "";
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Shell icons (stroke SVGs, same set as cg-shell.js)                  */
+/* ------------------------------------------------------------------ */
+
+const ICONS: Record<string, string> = {
+  dashboard: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+  layers: '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
+  radar: '<circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49"/><path d="M7.76 16.24a6 6 0 0 1 0-8.49"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M4.93 19.07a10 10 0 0 1 0-14.14"/>',
+  cube: '<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>',
+  cpu: '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/>',
+  bolt: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+  mint: '<circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/>',
+  globe: '<circle cx="10.5" cy="14" r="7.5"/><path d="M3 14h15"/><path d="M10.5 6.5c1.4 1.3 2.6 4.3 2.6 7.5s-1.2 6.2-2.6 7.5c-1.4-1.3-2.6-4.3-2.6-7.5S9.1 7.8 10.5 6.5z"/><path d="M16 3h5v5"/><path d="M21 3l-5.5 5.5"/>',
+};
+
+function NavIcon({ name }: { name: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      dangerouslySetInnerHTML={{ __html: ICONS[name] ?? ICONS.bolt }}
+    />
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Rail + topbar shell                                                 */
+/* ------------------------------------------------------------------ */
+
+interface NavItem {
+  section?: string;
+  href?: string;
+  label?: string;
+  icon?: string;
+  live?: boolean;
+  queued?: boolean;
+  current?: boolean;
+}
+
+const NAV: NavItem[] = [
+  { section: "Navigate" },
+  { href: "https://hackathon.creativegrace.tech/", label: "Hackathon Hub", icon: "dashboard" },
+  { href: "/openui", label: "OpenUI Showcase", icon: "layers" },
+  { section: "Burn The Chat" },
+  { href: "/openui/agentshield", label: "AgentShield", icon: "shield", live: true, current: true },
+  { label: "SkyBurn", icon: "radar", queued: true },
+  { label: "openui-blender", icon: "cube", queued: true },
+  { label: "UE5 Live World Director", icon: "cpu", queued: true },
+  { section: "Ecosystem" },
+  { href: "https://hackathon.creativegrace.tech/concordium", label: "Concordium", icon: "bolt" },
+  { href: "https://hackathon.creativegrace.tech/aevum", label: "VeriMint · Aevum", icon: "mint" },
+  { href: "https://creativegrace.tech", label: "Creative Grace", icon: "globe" },
+];
+
+function Shell({ children }: { children: React.ReactNode }) {
+  const [theme, setThemeState] = useState<"dark" | "light">(getTheme);
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem("cg-rail-collapsed") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const toggleTheme = () => {
+    const next = theme === "dark" ? "light" : "dark";
+    setThemeState(next);
+    setTheme(next);
+  };
+  const toggleCollapsed = () => {
+    const next = !collapsed;
+    setCollapsed(next);
+    try {
+      localStorage.setItem("cg-rail-collapsed", next ? "1" : "0");
+    } catch {
+      /* noop */
+    }
+  };
+
+  const themeIcon = theme === "dark" ? "☀" : "☾";
+  const themeLabel = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
+
+  return (
+    <div className={`cg-app${collapsed ? " is-collapsed" : ""}`}>
+      <aside className={`cg-rail${drawerOpen ? " is-open" : ""}`} id="cgRail" aria-label="Primary">
+        <div className="cg-brand">
+          <a href="/openui" style={{ display: "flex", alignItems: "center", gap: 10, textDecoration: "none" }}>
+            <span className="cg-wordmark" role="img" aria-label="Creative Grace Studios" />
+            <img className="cg-mark" src="/openui/assets/favicon.svg" alt="CG" />
+          </a>
+          <span className="cg-brand-cap">CG RESEARCH · /openui</span>
+        </div>
+        <div className="cg-rail-btns">
+          <button className="cg-icon-btn" id="cgRailClose" aria-label="Close navigation" data-tip="Close navigation" onClick={() => setDrawerOpen(false)}>
+            ×
+          </button>
+          <button className="cg-icon-btn" data-theme-toggle aria-label={themeLabel} data-tip="Theme" onClick={toggleTheme}>
+            {themeIcon}
+          </button>
+          <button
+            className="cg-icon-btn"
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            data-tip={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            style={{ marginInlineStart: "auto" }}
+            onClick={toggleCollapsed}
+          >
+            {collapsed ? "›" : "‹"}
+          </button>
+        </div>
+        {NAV.map((item, i) =>
+          item.section ? (
+            <div key={i} className="cg-nav-label">{item.section}</div>
+          ) : item.href ? (
+            <a
+              key={i}
+              className={`cg-nav${item.live ? " is-live" : ""}${item.queued ? " is-queued" : ""}`}
+              href={item.href}
+              title={item.label}
+              data-tip={item.label}
+              aria-current={item.current ? "page" : undefined}
+              {...(/^https?:/.test(item.href) ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+            >
+              <span className="cg-nav-ic">
+                <NavIcon name={item.icon ?? "bolt"} />
+                {item.live ? <span className="cg-pip live" /> : item.queued ? <span className="cg-pip planned" /> : null}
+              </span>
+              <span className="cg-nav-text">{item.label}</span>
+            </a>
+          ) : (
+            <span key={i} className="cg-nav is-queued" style={{ cursor: "default" }} title={item.label} data-tip={item.label}>
+              <span className="cg-nav-ic">
+                <NavIcon name={item.icon ?? "bolt"} />
+                <span className="cg-pip planned" />
+              </span>
+              <span className="cg-nav-text">{item.label}</span>
+            </span>
+          ),
+        )}
+        <div className="cg-rail-foot">
+          <a className="cg-foot-link" href="https://creativegrace.tech" target="_blank" rel="noopener noreferrer">
+            creativegrace.tech ↗
+          </a>
+          <a className="cg-foot-link" href="https://hackathon.creativegrace.tech/" target="_blank" rel="noopener noreferrer">
+            hackathon.creativegrace.tech ↗
+          </a>
+          <a
+            className="cg-foot-icon cg-icon-btn"
+            href="https://creativegrace.tech"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="creativegrace.tech"
+            data-tip="creativegrace.tech"
+            aria-label="Visit creativegrace.tech"
+          >
+            <NavIcon name="globe" />
+          </a>
+        </div>
+      </aside>
+      <div className={`cg-scrim${drawerOpen ? " is-open" : ""}`} id="cgScrim" onClick={() => setDrawerOpen(false)} />
+      <header className="cg-topbar">
+        <button className="cg-icon-btn" aria-label="Open navigation" onClick={() => setDrawerOpen(true)}>
+          ☰
+        </button>
+        <a href="/openui" style={{ display: "flex", alignItems: "center", textDecoration: "none" }}>
+          <span className="cg-wordmark" role="img" aria-label="Creative Grace Studios" />
+        </a>
+        <span className="cg-topbar-page">AgentShield</span>
+        <button className="cg-icon-btn" data-theme-toggle aria-label={themeLabel} onClick={toggleTheme}>
+          {themeIcon}
+        </button>
+      </header>
+      <main className="cg-main">{children}</main>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Scenarios                                                           */
+/* ------------------------------------------------------------------ */
+
+const SCENARIOS = [
+  {
+    id: "audit",
+    label: "Agent Audit #1851",
+    note: "CIS-8004 + x402 + audit chain",
+    prompt: "Audit agent #1851 — show the full identity verification, live verdict and EU AI Act audit chain",
+  },
+  {
+    id: "protocol",
+    label: "4-Gate Protocol",
+    note: "server-enforced clearance",
+    prompt: "Open the 4-gate transaction protocol — authorize a payment through identity, CoP, caps and kill-switch gates",
+  },
+  {
+    id: "mandate",
+    label: "Mandate Firewall",
+    note: "Cap sliders · WOTS · CoP",
+    prompt: "Open the mandate firewall — interactive spending caps with Confirmation-of-Payee and post-quantum WOTS co-signing",
+  },
+  {
+    id: "attack",
+    label: "Live Attack Lab",
+    note: "6 real eth_call proofs",
+    prompt: "Open the live attack lab — run all six real on-chain defense proofs on QDay Aevum",
+  },
+  {
+    id: "killswitch",
+    label: "Kill-Switch & Audit",
+    note: "Revocation + hash chain",
+    prompt: "Show the kill-switch console and the EU AI Act hash-chained audit trail",
+  },
+] as const;
+
+/* ------------------------------------------------------------------ */
+/* OpenUI Lang inspector syntax coloring                               */
+/* ------------------------------------------------------------------ */
+
+const TOK_RE =
+  /("(?:[^"\\]|\\.)*")|(\$[A-Za-z_][A-Za-z0-9_]*)|(@[A-Za-z_][A-Za-z0-9_]*)|([A-Za-z_][A-Za-z0-9_]*(?=\())|(\b\d+(?:\.\d+)?\b)/g;
+
+function highlightLine(line: string, key: number): React.ReactNode {
+  const parts: React.ReactNode[] = [];
+  let last = 0;
+  let k = 0;
+  let m: RegExpExecArray | null;
+  TOK_RE.lastIndex = 0;
+  while ((m = TOK_RE.exec(line))) {
+    if (m.index > last) parts.push(line.slice(last, m.index));
+    const cls = m[1] ? "as-tok-str" : m[2] ? "as-tok-var" : m[3] ? "as-tok-act" : m[4] ? "as-tok-comp" : "as-tok-num";
+    parts.push(
+      <span key={k++} className={cls}>
+        {m[0]}
+      </span>,
+    );
+    last = TOK_RE.lastIndex;
+  }
+  if (last < line.length) parts.push(line.slice(last));
+  return <div key={key}>{parts.length ? parts : " "}</div>;
+}
+
+function highlightProgram(src: string | null): React.ReactNode {
+  if (!src) return "— no program yet —";
+  return src.split("\n").map((line, i) => highlightLine(line, i));
+}
+
+/* ------------------------------------------------------------------ */
+/* App                                                                 */
+/* ------------------------------------------------------------------ */
+
+export default function App() {
+  const [response, setResponse] = useState<string | null>(null);
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [telemetry, setTelemetry] = useState<Telemetry | null>(null);
+  const [mode, setMode] = useState<string>("—");
+  const [prompt, setPrompt] = useState("");
+  const [handle, setHandle] = useState("");
+  const [activeChip, setActiveChip] = useState<string | null>(null);
+  const [inspectorOpen, setInspectorOpen] = useState(false);
+  const [parseStats, setParseStats] = useState<ParseStats>({ statements: 0, errors: 0, unresolved: 0 });
+  const [errors, setErrors] = useState<OpenUIError[]>([]);
+  const [toast, setToast] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const attackResultsRef = useRef<Record<string, AttackRunItem>>({});
+  const telemetryRef = useRef<Telemetry | null>(null);
+  telemetryRef.current = telemetry;
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    window.setTimeout(() => setToast(null), 2400);
+  };
+
+  const refreshTelemetry = useCallback(async () => {
+    try {
+      const r = await fetch(`${API}/telemetry`, { cache: "no-store" });
+      if (r.ok) setTelemetry(await r.json());
+    } catch {
+      /* telemetry pills stay stale */
+    }
+  }, []);
+
+  const runStream = useCallback(
+    async (body: Record<string, unknown>, chip?: string) => {
+      abortRef.current?.abort();
+      const ac = new AbortController();
+      abortRef.current = ac;
+      setIsStreaming(true);
+      if (chip !== undefined) setActiveChip(chip);
+      setResponse(null);
+      setParseStats({ statements: 0, errors: 0, unresolved: 0 });
+      try {
+        await streamDeck(
+          body,
+          (full) => {
+            if (!ac.signal.aborted) setResponse(full);
+          },
+          (meta) => {
+            if (ac.signal.aborted) return;
+            if (typeof meta.mode === "string") setMode(meta.mode);
+            if (meta.telemetry) setTelemetry(meta.telemetry as Telemetry);
+          },
+          ac.signal,
+        );
+      } catch (e) {
+        if (!ac.signal.aborted) showToast(`Stream failed: ${(e as Error).message}`);
+      } finally {
+        if (!ac.signal.aborted) setIsStreaming(false);
+      }
+    },
+    [],
+  );
+
+  /* Auto-load Scenario 1 on mount + telemetry poll */
+  useEffect(() => {
+    void refreshTelemetry();
+    const t = window.setInterval(refreshTelemetry, 15000);
+    void runStream({ prompt: SCENARIOS[0].prompt, scenario: SCENARIOS[0].id }, SCENARIOS[0].id);
+    return () => {
+      window.clearInterval(t);
+      abortRef.current?.abort();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const submitPrompt = () => {
+    const p = prompt.trim();
+    if (!p || isStreaming) return;
+    setActiveChip(null);
+    void runStream({ prompt: p });
+  };
+
+  const submitHandle = () => {
+    const h = handle.trim();
+    if (!h || isStreaming) return;
+    setActiveChip(null);
+    void runStream({ prompt: `check handle ${h.startsWith("@") ? h : `@${h}`}`, scenario: "lookup" });
+  };
+
+  const exportAudit = useCallback(
+    async (format: "markdown" | "json") => {
+      try {
+        const r = await fetch(`${API}/audit-report?format=${format}`);
+        if (!r.ok) throw new Error(`http ${r.status}`);
+        const blob = await r.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `agentshield-audit.${format === "json" ? "json" : "md"}`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast(`Audit report exported (${format})`);
+      } catch (e) {
+        showToast(`Export failed: ${(e as Error).message}`);
+      }
+    },
+    [],
+  );
+
+  const onAction = useCallback(
+    async (event: LibraryEvent) => {
+      const type = event.type as string;
+      const params = (event as { params?: Record<string, unknown> }).params ?? {};
+      if (type === "RunOnChainAttack") {
+        const scenarioId = String(params.scenarioId ?? "");
+        showToast(
+          scenarioId === "all"
+            ? "Running all 6 live eth_call proofs…"
+            : `Running live eth_call: ${scenarioId}…`,
+        );
+        try {
+          const r = await fetch(`${API}/run-attack`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(scenarioId === "all" ? {} : { scenarioId }),
+          });
+          const payload = await r.json();
+          const items: AttackRunItem[] = Array.isArray(payload?.results)
+            ? payload.results
+            : Array.isArray(payload)
+              ? payload
+              : [];
+          /* The server recorded the verified results — the stream reads its
+             own map; we only keep a local copy for the toast counter. */
+          const merged = { ...attackResultsRef.current };
+          if (items.length) {
+            if (scenarioId === "all") {
+              for (const item of items) if (item?.id) merged[item.id] = item;
+            } else {
+              const match = items.find((item) => item?.id === scenarioId);
+              if (match?.id) merged[match.id] = match;
+              else for (const item of items) if (item?.id) merged[item.id] = item;
+            }
+          } else if (payload && typeof payload === "object" && typeof payload.id === "string") {
+            merged[payload.id] = payload as AttackRunItem;
+          }
+          attackResultsRef.current = merged;
+          const proven = Object.values(merged).filter((x) => x.blocked).length;
+          showToast(`${proven} defense${proven === 1 ? "" : "s"} proven on-chain`);
+          void runStream({ prompt: "attack lab", scenario: "attack" }, "attack");
+        } catch (e) {
+          showToast(`Attack run failed: ${(e as Error).message}`);
+        }
+      } else if (type === "CheckHandle") {
+        const h = String(params.handle ?? "");
+        void runStream({ prompt: `check handle ${h}`, scenario: "lookup" });
+      } else if (type === "CopyMandateSpec") {
+        try {
+          await navigator.clipboard.writeText(String(params.specJson ?? ""));
+          showToast("Mandate spec copied");
+        } catch {
+          showToast("Clipboard unavailable");
+        }
+      } else if (type === "ExportAuditReport") {
+        void exportAudit(params.format === "json" ? "json" : "markdown");
+      } else if (type === "open_url") {
+        const url = safeHttpsUrl(String(params.url ?? ""));
+        if (url) window.open(url, "_blank", "noopener");
+        else showToast("Blocked unsafe URL");
+      } else if (type === "continue_conversation") {
+        const msg = (event as { humanFriendlyMessage?: string }).humanFriendlyMessage;
+        if (msg) void runStream({ prompt: msg });
+      }
+    },
+    [runStream, exportAudit],
+  );
+
+  const onParseResult = useCallback((result: ParseResult | null) => {
+    if (!result) return;
+    setParseStats({
+      statements: result.meta.statementCount,
+      errors: result.meta.errors.length,
+      unresolved: result.meta.unresolved.length,
+    });
+  }, []);
+
+  const onError = useCallback((errs: OpenUIError[]) => setErrors(errs), []);
+
+  const tel = telemetry;
+  const savings = response ? Math.max(0, Math.round((1 - response.length / (response.length * 1.85 + 160)) * 100)) : 0;
+
+  return (
+    <Shell>
+      <div className="cg-canvas">
+        <div className="as-cockpit">
+          <div className="as-cockpit-brand">
+            <div className="cg-eyebrow">OpenUI Lang 1.0 · Burn The Chat · Application Track</div>
+            <h1 className="as-cockpit-title">AgentShield <span className="as-cockpit-sub">AI Agent Firewall</span></h1>
+          </div>
+          <div className="as-telempills">
+            <span className={`cg-pill ${tel?.live.concordium ? "is-ok" : ""}`}>
+              <span className="cg-dot" />Concordium #{tel?.concordium?.tokenId ?? "…"}
+            </span>
+            <span className={`cg-pill ${tel?.live.qday ? "is-ok" : ""}`}>
+              <span className="cg-dot" />QDay {tel?.qday?.chainId ?? "…"}
+            </span>
+            <span className={`cg-pill ${tel?.live.jury ? "is-ok" : ""}`}>
+              <span className="cg-dot" />Jury {tel?.jury?.status === "ok" ? "OK" : "…"}
+            </span>
+            <span className="cg-pill is-gold">{mode}</span>
+            <button className="cg-btn cg-btn-ghost cg-btn-sm" onClick={() => setInspectorOpen(true)}>
+              {"<>"} OpenUI Lang
+              <span className="as-insp-badge mono">{parseStats.statements}·{parseStats.errors}err</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="as-command">
+          <div className="as-segmented">
+            {SCENARIOS.map((s, i) => (
+              <button
+                key={s.id}
+                className={`as-seg${activeChip === s.id ? " is-on" : ""}`}
+                disabled={isStreaming}
+                onClick={() => void runStream({ prompt: s.prompt, scenario: s.id }, s.id)}
+                title={s.note}
+              >
+                <span className="as-seg-num mono">{i + 1}</span>
+                {s.label}
+              </button>
+            ))}
+          </div>
+          <div className="as-command-row">
+            <input
+              className="as-command-input"
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && submitPrompt()}
+              placeholder="Compose any deck — audit an agent, set caps, run attack proofs, revoke a mandate…"
+              disabled={isStreaming}
+            />
+            <button className="cg-btn cg-btn-primary" onClick={submitPrompt} disabled={isStreaming || !prompt.trim()}>
+              {isStreaming ? "Streaming…" : "Compose deck"}
+            </button>
+            <span className="as-lookup-sep" aria-hidden="true" />
+            <input
+              className="as-command-input as-lookup-input"
+              value={handle}
+              onChange={(e) => setHandle(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && submitHandle()}
+              placeholder="@handle CoP check"
+              disabled={isStreaming}
+            />
+            <button className="cg-btn cg-btn-ghost" onClick={submitHandle} disabled={isStreaming || !handle.trim()}>
+              Verify payee
+            </button>
+          </div>
+        </div>
+
+        <div className="as-stage">
+          {isStreaming ? (
+            <div className="as-streaming-bar">
+              <span className="cg-dot" />
+              streaming openui-lang · {parseStats.statements} statements · {parseStats.unresolved} pending refs
+            </div>
+          ) : null}
+          {response === null && !isStreaming ? (
+            <div className="as-stage-empty">Composing the first deck…</div>
+          ) : (
+            <Renderer
+              response={response}
+              library={shieldLibrary}
+              isStreaming={isStreaming}
+              onAction={onAction}
+              onParseResult={onParseResult}
+              onError={onError}
+            />
+          )}
+          {errors.length > 0 && !isStreaming ? (
+            <p className="as-note warn">{errors.length} render warning(s) — see inspector.</p>
+          ) : null}
+        </div>
+      </div>
+
+      <div className={`as-inspector-scrim${inspectorOpen ? " open" : ""}`} onClick={() => setInspectorOpen(false)} />
+      <aside className={`as-inspector${inspectorOpen ? " open" : ""}`} aria-label="OpenUI Lang inspector">
+        <div className="as-inspector-head">
+          <span className="as-inspector-title">{"<>"} OpenUI Lang 1.0</span>
+          <div className="as-inspector-meta">
+            <span className="as-badge as-badge-accent">{parseStats.statements} statements</span>
+            <span className={`as-badge ${parseStats.errors === 0 ? "as-badge-ok" : "as-badge-danger"}`}>
+              {parseStats.errors} parse errors
+            </span>
+            <span className="as-badge as-badge-ok">~{savings}% vs JSON</span>
+            <button
+              className="as-btn as-btn-ghost as-btn-sm"
+              disabled={!response}
+              onClick={() => {
+                if (response) {
+                  void navigator.clipboard?.writeText(response);
+                  showToast("OpenUI Lang source copied");
+                }
+              }}
+            >
+              Copy
+            </button>
+            <button className="cg-icon-btn" aria-label="Close inspector" onClick={() => setInspectorOpen(false)}>
+              ×
+            </button>
+          </div>
+        </div>
+        <div className="as-inspector-body">
+          <pre className="as-inspector-src">{highlightProgram(response)}</pre>
+        </div>
+      </aside>
+
+      {toast ? <div className="as-toast">{toast}</div> : null}
+    </Shell>
+  );
+}

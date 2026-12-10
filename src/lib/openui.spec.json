@@ -1,0 +1,852 @@
+{
+  "root": "ShieldDeck",
+  "components": {
+    "ShieldDeck": {
+      "signature": "ShieldDeck(title: string, subtitle: string, mode: \"audit\" | \"protocol\" | \"mandate\" | \"attack\" | \"killswitch\" | \"lookup\" | \"overview\", children: (VerdictBanner | MetricRow | IdentityMatrix | MandateCapWorkbench | ProtocolGateWorkbench | AttackLabBoard | KillSwitchConsole | AuditChainLog | ActionBar | TextBlock)[])",
+      "description": "Root workbench container for every AgentShield screen. Always the program's root component."
+    },
+    "VerdictBanner": {
+      "signature": "VerdictBanner(decision: \"ALLOW\" | \"REVIEW\" | \"BLOCK\", score: number, headline: string, summary: string, proofTag: string)",
+      "description": "High-contrast verdict bar with an animated safety-score gauge. Use once near the top of a deck."
+    },
+    "MetricRow": {
+      "signature": "MetricRow(children: MetricTile[])",
+      "description": "Horizontal strip of MetricTile children — the telemetry band of the deck."
+    },
+    "MetricTile": {
+      "signature": "MetricTile(label: string, value: string, delta?: string, tone?: \"ok\" | \"warn\" | \"danger\" | \"gold\" | \"accent\")",
+      "description": "One compact telemetry tile with a tabular-numeral value and optional delta."
+    },
+    "IdentityMatrix": {
+      "signature": "IdentityMatrix(agentName: string, badgeId: string, tokenId: string, chainLabel: string, ownerAccount: string, cardSha256: string, checksPassed: number, checksTotal: number, explorerUrl: string, verifyUrl: string, warningNote?: string)",
+      "description": "Cryptographic agent-identity verification card: CIS-8004 badge, owner account, card SHA-256 and check tally with explorer + verify links."
+    },
+    "MandateCapWorkbench": {
+      "signature": "MandateCapWorkbench(perTxCap: $binding<number>, dailyCap: $binding<number>, totalCap: $binding<number>, requireCop: $binding<boolean>, requirePq: $binding<boolean>, currency: string, mandateId: string)",
+      "description": "Interactive mandate firewall: reactive $-bound spending caps and CoP/PQ toggles. The model binds $perTx, $daily, $total, $cop, $pq and declares them first."
+    },
+    "ProtocolGateWorkbench": {
+      "signature": "ProtocolGateWorkbench(payeeHandle: string, spoofHandle: string, amount: $binding<number>, perTxCap: $binding<number>, dailyCap: $binding<number>, totalCap: $binding<number>, requireCop: $binding<boolean>, requirePq: $binding<boolean>, currency: string, mandateId: string)",
+      "description": "Interactive 4-gate transaction clearance workbench. Bound to $amount, $perTx, $daily, $total, $cop, $pq. Authorize runs the server-enforced gate pipeline; the bypass probe proves client flags cannot skip a gate."
+    },
+    "AttackLabBoard": {
+      "signature": "AttackLabBoard(children: AttackRow[], explorerBase?: string)",
+      "description": "Board of AttackRow scenarios executed live against QDay Aevum contracts."
+    },
+    "AttackRow": {
+      "signature": "AttackRow(id: string, title: string, vector: string, expectedDefense: string, status: \"ready\" | \"running\" | \"proven\" | \"failed\", txHash?: string, resultNote?: string, selector?: string, latencyMs?: number, onRun?: ActionExpression)",
+      "description": "One live on-chain attack scenario. onRun is the @RunOnChainAttack step for this scenario id."
+    },
+    "KillSwitchConsole": {
+      "signature": "KillSwitchConsole(armed: $binding<boolean>, revoked: $binding<boolean>, mandateId: string, revokeTxHash?: string, explorerUrl?: string, statusNote?: string)",
+      "description": "Two-step emergency mandate revocation console. Bind $armed and $revoked; arming then executing flips the deck into lockdown with the real on-chain proof."
+    },
+    "AuditChainLog": {
+      "signature": "AuditChainLog(children: AuditItem[], chainValid: boolean, totalEntries: number, latestHash: string, export?: ActionExpression)",
+      "description": "SHA-256 hash-chained EU AI Act compliance trail with integrity indicator and optional @ExportAuditReport action."
+    },
+    "AuditItem": {
+      "signature": "AuditItem(id: number, timestamp: string, eventType: string, summary: string, entryHash: string, prevHash: string, valid: boolean)",
+      "description": "One SHA-256 hash-chained EU AI Act audit entry."
+    },
+    "ActionBar": {
+      "signature": "ActionBar(children: ShieldButton[])",
+      "description": "Horizontal bar of ShieldButton children — the deck's action strip."
+    },
+    "ShieldButton": {
+      "signature": "ShieldButton(label: string, action: {type: \"open_url\", url: string} | {type: \"continue_conversation\", context?: string} | {type: string, params?: Record<string, any>}, tone?: \"ok\" | \"warn\" | \"danger\" | \"gold\" | \"accent\")",
+      "description": "Action button. The action prop takes one @step or Action([...])."
+    },
+    "TextBlock": {
+      "signature": "TextBlock(title: string, body: string, tone?: \"ok\" | \"warn\" | \"danger\" | \"gold\" | \"accent\")",
+      "description": "Narrative/context block with a title and short body copy."
+    }
+  },
+  "componentGroups": [
+    {
+      "name": "Deck",
+      "components": [
+        "ShieldDeck",
+        "VerdictBanner",
+        "MetricRow",
+        "MetricTile",
+        "TextBlock"
+      ]
+    },
+    {
+      "name": "Identity",
+      "components": [
+        "IdentityMatrix"
+      ]
+    },
+    {
+      "name": "Policy",
+      "components": [
+        "MandateCapWorkbench",
+        "ProtocolGateWorkbench",
+        "KillSwitchConsole"
+      ]
+    },
+    {
+      "name": "Proofs",
+      "components": [
+        "AttackLabBoard",
+        "AttackRow",
+        "AuditChainLog",
+        "AuditItem"
+      ]
+    },
+    {
+      "name": "Actions",
+      "components": [
+        "ActionBar",
+        "ShieldButton"
+      ]
+    }
+  ],
+  "actions": {
+    "RunOnChainAttack": {
+      "signature": "RunOnChainAttack(scenarioId: string)",
+      "description": "Execute one live attack-lab scenario on QDay Aevum and stream the real eth_call defense proof back into the deck."
+    },
+    "CheckHandle": {
+      "signature": "CheckHandle(handle: string)",
+      "description": "Run a live Confirmation-of-Payee lookup for a creator handle like @creativegracex against the on-chain CreatorRegistry."
+    },
+    "CopyMandateSpec": {
+      "signature": "CopyMandateSpec(specJson: string)",
+      "description": "Copy the rendered mandate policy spec JSON to the clipboard."
+    },
+    "ExportAuditReport": {
+      "signature": "ExportAuditReport(format: \"markdown\" | \"json\")",
+      "description": "Download the EU AI Act hash-chained audit trail as a markdown or json report."
+    }
+  },
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "ShieldDeck": {
+        "$ref": "#/$defs/ShieldDeck"
+      },
+      "VerdictBanner": {
+        "$ref": "#/$defs/VerdictBanner"
+      },
+      "MetricRow": {
+        "$ref": "#/$defs/MetricRow"
+      },
+      "MetricTile": {
+        "$ref": "#/$defs/MetricTile"
+      },
+      "IdentityMatrix": {
+        "$ref": "#/$defs/IdentityMatrix"
+      },
+      "MandateCapWorkbench": {
+        "$ref": "#/$defs/MandateCapWorkbench"
+      },
+      "ProtocolGateWorkbench": {
+        "$ref": "#/$defs/ProtocolGateWorkbench"
+      },
+      "AttackLabBoard": {
+        "$ref": "#/$defs/AttackLabBoard"
+      },
+      "AttackRow": {
+        "$ref": "#/$defs/AttackRow"
+      },
+      "KillSwitchConsole": {
+        "$ref": "#/$defs/KillSwitchConsole"
+      },
+      "AuditChainLog": {
+        "$ref": "#/$defs/AuditChainLog"
+      },
+      "AuditItem": {
+        "$ref": "#/$defs/AuditItem"
+      },
+      "ActionBar": {
+        "$ref": "#/$defs/ActionBar"
+      },
+      "ShieldButton": {
+        "$ref": "#/$defs/ShieldButton"
+      },
+      "TextBlock": {
+        "$ref": "#/$defs/TextBlock"
+      }
+    },
+    "required": [
+      "ShieldDeck",
+      "VerdictBanner",
+      "MetricRow",
+      "MetricTile",
+      "IdentityMatrix",
+      "MandateCapWorkbench",
+      "ProtocolGateWorkbench",
+      "AttackLabBoard",
+      "AttackRow",
+      "KillSwitchConsole",
+      "AuditChainLog",
+      "AuditItem",
+      "ActionBar",
+      "ShieldButton",
+      "TextBlock"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+      "ShieldDeck": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "audit",
+              "protocol",
+              "mandate",
+              "attack",
+              "killswitch",
+              "lookup",
+              "overview"
+            ]
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/VerdictBanner"
+                },
+                {
+                  "$ref": "#/$defs/MetricRow"
+                },
+                {
+                  "$ref": "#/$defs/IdentityMatrix"
+                },
+                {
+                  "$ref": "#/$defs/MandateCapWorkbench"
+                },
+                {
+                  "$ref": "#/$defs/ProtocolGateWorkbench"
+                },
+                {
+                  "$ref": "#/$defs/AttackLabBoard"
+                },
+                {
+                  "$ref": "#/$defs/KillSwitchConsole"
+                },
+                {
+                  "$ref": "#/$defs/AuditChainLog"
+                },
+                {
+                  "$ref": "#/$defs/ActionBar"
+                },
+                {
+                  "$ref": "#/$defs/TextBlock"
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "title",
+          "subtitle",
+          "mode",
+          "children"
+        ],
+        "additionalProperties": false,
+        "description": "Root workbench container for every AgentShield screen. Always the program's root component."
+      },
+      "VerdictBanner": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "ALLOW",
+              "REVIEW",
+              "BLOCK"
+            ]
+          },
+          "score": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "headline": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "proofTag": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision",
+          "score",
+          "headline",
+          "summary",
+          "proofTag"
+        ],
+        "additionalProperties": false,
+        "description": "High-contrast verdict bar with an animated safety-score gauge. Use once near the top of a deck."
+      },
+      "MetricRow": {
+        "type": "object",
+        "properties": {
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/MetricTile"
+            }
+          }
+        },
+        "required": [
+          "children"
+        ],
+        "additionalProperties": false,
+        "description": "Horizontal strip of MetricTile children — the telemetry band of the deck."
+      },
+      "MetricTile": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "delta": {
+            "type": "string"
+          },
+          "tone": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "warn",
+              "danger",
+              "gold",
+              "accent"
+            ]
+          }
+        },
+        "required": [
+          "label",
+          "value"
+        ],
+        "additionalProperties": false,
+        "description": "One compact telemetry tile with a tabular-numeral value and optional delta."
+      },
+      "IdentityMatrix": {
+        "type": "object",
+        "properties": {
+          "agentName": {
+            "type": "string"
+          },
+          "badgeId": {
+            "type": "string"
+          },
+          "tokenId": {
+            "type": "string"
+          },
+          "chainLabel": {
+            "type": "string"
+          },
+          "ownerAccount": {
+            "type": "string"
+          },
+          "cardSha256": {
+            "type": "string"
+          },
+          "checksPassed": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "checksTotal": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "explorerUrl": {
+            "type": "string"
+          },
+          "verifyUrl": {
+            "type": "string"
+          },
+          "warningNote": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "agentName",
+          "badgeId",
+          "tokenId",
+          "chainLabel",
+          "ownerAccount",
+          "cardSha256",
+          "checksPassed",
+          "checksTotal",
+          "explorerUrl",
+          "verifyUrl"
+        ],
+        "additionalProperties": false,
+        "description": "Cryptographic agent-identity verification card: CIS-8004 badge, owner account, card SHA-256 and check tally with explorer + verify links."
+      },
+      "MandateCapWorkbench": {
+        "type": "object",
+        "properties": {
+          "perTxCap": {
+            "type": "number"
+          },
+          "dailyCap": {
+            "type": "number"
+          },
+          "totalCap": {
+            "type": "number"
+          },
+          "requireCop": {
+            "type": "boolean"
+          },
+          "requirePq": {
+            "type": "boolean"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "mandateId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "perTxCap",
+          "dailyCap",
+          "totalCap",
+          "requireCop",
+          "requirePq",
+          "currency",
+          "mandateId"
+        ],
+        "additionalProperties": false,
+        "description": "Interactive mandate firewall: reactive $-bound spending caps and CoP/PQ toggles. The model binds $perTx, $daily, $total, $cop, $pq and declares them first."
+      },
+      "ProtocolGateWorkbench": {
+        "type": "object",
+        "properties": {
+          "payeeHandle": {
+            "type": "string"
+          },
+          "spoofHandle": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "perTxCap": {
+            "type": "number"
+          },
+          "dailyCap": {
+            "type": "number"
+          },
+          "totalCap": {
+            "type": "number"
+          },
+          "requireCop": {
+            "type": "boolean"
+          },
+          "requirePq": {
+            "type": "boolean"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "mandateId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "payeeHandle",
+          "spoofHandle",
+          "amount",
+          "perTxCap",
+          "dailyCap",
+          "totalCap",
+          "requireCop",
+          "requirePq",
+          "currency",
+          "mandateId"
+        ],
+        "additionalProperties": false,
+        "description": "Interactive 4-gate transaction clearance workbench. Bound to $amount, $perTx, $daily, $total, $cop, $pq. Authorize runs the server-enforced gate pipeline; the bypass probe proves client flags cannot skip a gate."
+      },
+      "AttackLabBoard": {
+        "type": "object",
+        "properties": {
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/AttackRow"
+            }
+          },
+          "explorerBase": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "children"
+        ],
+        "additionalProperties": false,
+        "description": "Board of AttackRow scenarios executed live against QDay Aevum contracts."
+      },
+      "AttackRow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "vector": {
+            "type": "string"
+          },
+          "expectedDefense": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "running",
+              "proven",
+              "failed"
+            ]
+          },
+          "txHash": {
+            "type": "string"
+          },
+          "resultNote": {
+            "type": "string"
+          },
+          "selector": {
+            "type": "string"
+          },
+          "latencyMs": {
+            "type": "number"
+          },
+          "onRun": {
+            "$ref": "#/$defs/ActionExpression"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "vector",
+          "expectedDefense",
+          "status"
+        ],
+        "additionalProperties": false,
+        "description": "One live on-chain attack scenario. onRun is the @RunOnChainAttack step for this scenario id."
+      },
+      "ActionExpression": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "open_url"
+              },
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "url"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "continue_conversation"
+              },
+              "context": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "params": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "KillSwitchConsole": {
+        "type": "object",
+        "properties": {
+          "armed": {
+            "type": "boolean"
+          },
+          "revoked": {
+            "type": "boolean"
+          },
+          "mandateId": {
+            "type": "string"
+          },
+          "revokeTxHash": {
+            "type": "string"
+          },
+          "explorerUrl": {
+            "type": "string"
+          },
+          "statusNote": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "armed",
+          "revoked",
+          "mandateId"
+        ],
+        "additionalProperties": false,
+        "description": "Two-step emergency mandate revocation console. Bind $armed and $revoked; arming then executing flips the deck into lockdown with the real on-chain proof."
+      },
+      "AuditChainLog": {
+        "type": "object",
+        "properties": {
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/AuditItem"
+            }
+          },
+          "chainValid": {
+            "type": "boolean"
+          },
+          "totalEntries": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "latestHash": {
+            "type": "string"
+          },
+          "export": {
+            "$ref": "#/$defs/ActionExpression"
+          }
+        },
+        "required": [
+          "children",
+          "chainValid",
+          "totalEntries",
+          "latestHash"
+        ],
+        "additionalProperties": false,
+        "description": "SHA-256 hash-chained EU AI Act compliance trail with integrity indicator and optional @ExportAuditReport action."
+      },
+      "AuditItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "timestamp": {
+            "type": "string"
+          },
+          "eventType": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "entryHash": {
+            "type": "string"
+          },
+          "prevHash": {
+            "type": "string"
+          },
+          "valid": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "timestamp",
+          "eventType",
+          "summary",
+          "entryHash",
+          "prevHash",
+          "valid"
+        ],
+        "additionalProperties": false,
+        "description": "One SHA-256 hash-chained EU AI Act audit entry."
+      },
+      "ActionBar": {
+        "type": "object",
+        "properties": {
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/ShieldButton"
+            }
+          }
+        },
+        "required": [
+          "children"
+        ],
+        "additionalProperties": false,
+        "description": "Horizontal bar of ShieldButton children — the deck's action strip."
+      },
+      "ShieldButton": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "action": {
+            "$ref": "#/$defs/ActionExpression"
+          },
+          "tone": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "warn",
+              "danger",
+              "gold",
+              "accent"
+            ]
+          }
+        },
+        "required": [
+          "label",
+          "action"
+        ],
+        "additionalProperties": false,
+        "description": "Action button. The action prop takes one @step or Action([...])."
+      },
+      "TextBlock": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "tone": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "warn",
+              "danger",
+              "gold",
+              "accent"
+            ]
+          }
+        },
+        "required": [
+          "title",
+          "body"
+        ],
+        "additionalProperties": false,
+        "description": "Narrative/context block with a title and short body copy."
+      }
+    },
+    "actions": {
+      "RunOnChainAttack": {
+        "description": "Execute one live attack-lab scenario on QDay Aevum and stream the real eth_call defense proof back into the deck.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "scenarioId": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "scenarioId"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "CheckHandle": {
+        "description": "Run a live Confirmation-of-Payee lookup for a creator handle like @creativegracex against the on-chain CreatorRegistry.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "handle": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "handle"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "CopyMandateSpec": {
+        "description": "Copy the rendered mandate policy spec JSON to the clipboard.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "specJson": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "specJson"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "ExportAuditReport": {
+        "description": "Download the EU AI Act hash-chained audit trail as a markdown or json report.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "format": {
+              "type": "string",
+              "enum": [
+                "markdown",
+                "json"
+              ]
+            }
+          },
+          "required": [
+            "format"
+          ],
+          "additionalProperties": false
+        }
+      }
+    }
+  },
+  "id": "agentshield"
+}
