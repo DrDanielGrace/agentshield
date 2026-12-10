@@ -55,6 +55,11 @@
   }
   .track-live-strip span{color:var(--text-muted)}
   .track-live-strip b{color:var(--ok);font-weight:600}
+  .track-live{
+    display:flex;gap:6px;align-items:center;flex-wrap:wrap;width:100%;
+    font-family:"JetBrains Mono",monospace;font-size:10.5px;letter-spacing:.02em;color:var(--text-muted);
+  }
+  .track-live b{color:var(--ok);font-weight:600}
   .hub-toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-block-end:18px}
   .hub-toolbar .cg-input{max-width:340px}
   .hub-count{font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--text-muted);margin-inline-start:auto}
@@ -132,7 +137,7 @@
 
     <div class="cg-kpis">
       <div class="cg-tile"><div class="cg-tile-label">Entries</div><div class="cg-tile-value num" id="kpiTotal">4</div><div class="cg-tile-sub">Burn The Chat tracks</div></div>
-      <div class="cg-tile"><div class="cg-tile-label">Live Now</div><div class="cg-tile-value num" id="kpiLive">1</div><div class="cg-tile-sub">Serving real telemetry</div></div>
+      <div class="cg-tile"><div class="cg-tile-label">Live Now</div><div class="cg-tile-value num" id="kpiLive">2</div><div class="cg-tile-sub">Serving real telemetry</div></div>
       <div class="cg-tile"><div class="cg-tile-label">Upstream Feeds</div><div class="cg-tile-value num" id="kpiChains">–</div><div class="cg-tile-sub">Concordium · QDay · Jury</div></div>
       <div class="cg-tile"><div class="cg-tile-label">Chat Bubbles</div><div class="cg-tile-value num">0</div><div class="cg-tile-sub">Burned, by design</div></div>
     </div>
@@ -189,11 +194,12 @@
       name:"SkyBurn",
       tag:"Wildcard Track · $3,699 Apple Vision Pro M5",
       tagTone:"cobalt",
-      status:"Up Next",
+      status:"Live",
+      liveId:"skyburn",
       description:"Zero-chat avionics & orbital glass cockpit. SkyPass SGP4 passes fused with drone battery physics and live ADS-B — the sky rendered as a working flight deck, not a conversation.",
       prize:"$3,699 Apple Vision Pro M5",
-      href:null,
-      ctaLabel:"In the build queue"
+      href:"/openui/skyburn",
+      ctaLabel:"Launch SkyBurn →"
     },
     {
       name:"openui-blender",
@@ -246,6 +252,7 @@
         '<p class="track-desc">'+esc(c.description)+'</p>'+
         '<div class="track-metrics">'+
           '<span>Prize <b>'+esc(c.prize)+'</b></span>'+
+          (c.liveId?'<span class="track-live" id="liveStrip-'+esc(c.liveId)+'"><span class="cg-dot"></span>probing live telemetry…</span>':'')+
         '</div>'+
         '<div class="track-cta">'+
           (c.href?'<a class="cg-btn cg-btn-primary" href="'+esc(c.href)+'">'+esc(c.ctaLabel)+'</a>':'<span class="cg-chip" style="cursor:default">'+esc(c.ctaLabel)+'</span>')+
@@ -297,6 +304,28 @@
   }
   probeAgentShield();
   setInterval(probeAgentShield,15000);
+
+  /* ---------- live SkyBurn probe ---------- */
+  function probeSkyBurn(){
+    var strip=document.getElementById("liveStrip-skyburn");
+    if(!strip)return;
+    fetch("/api/openui/skyburn/health",{cache:"no-store"})
+      .then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.json();})
+      .then(function(h){
+        var up=h.upstream||{};
+        var iss=(up.satellites||[]).filter(function(s){return /ISS/.test(s.name||"")})[0];
+        strip.innerHTML=
+          '<span class="cg-dot"></span>'+
+          '<b>'+esc(up.aircraft!=null?up.aircraft:"—")+' live aircraft</b> · '+
+          'ISS <b>'+esc(iss?Math.round(iss.altKm)+" km":"—")+'</b> · '+
+          'rss <b>'+esc(h.rssMB)+' MB</b>';
+      })
+      .catch(function(){
+        strip.innerHTML='<span>probe failed — app may be offline</span>';
+      });
+  }
+  probeSkyBurn();
+  setInterval(probeSkyBurn,15000);
 
   /* ---------- OpenUI Lang preview terminal ---------- */
   var TERM_LINES=[

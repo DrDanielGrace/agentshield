@@ -171,7 +171,7 @@
     { href: "/openui", label: "OpenUI Showcase", icon: "layers", match: ["/openui", "/openui/"] },
     { section: "Burn The Chat" },
     { href: "/openui/agentshield", label: "AgentShield", icon: "shield", live: true, match: ["/openui/agentshield", "/openui/agentshield/"] },
-    { label: "SkyBurn", icon: "radar", queued: true },
+    { href: "/openui/skyburn", label: "SkyBurn", icon: "radar", live: true },
     { label: "openui-blender", icon: "cube", queued: true },
     { label: "UE5 Live World Director", icon: "cpu", queued: true },
     { section: "Ecosystem" },
