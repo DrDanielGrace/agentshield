@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="openui-godot — 100% pure GDScript OpenUI Lang 1.0 engine + native Godot 4 renderer. Zero bridge, zero WebView. 64/64 + 12/12 official conformance.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Creative Grace">
+<meta property="og:title" content="openui-godot — Pure GDScript OpenUI Lang 1.0 Renderer">
+<meta property="og:description" content="Streaming OpenUI Lang into real Godot 4 Controls and a diegetic 3D holoscreen. 64/64 + 12/12 official conformance fixtures passing.">
+<meta property="og:image" content="https://hackathon.creativegrace.tech/openui/assets/godot/showcase_hangar.png">
+<title>openui-godot · Pure GDScript OpenUI Lang 1.0 Renderer — Creative Grace</title>
+<link rel="icon" href="/openui/assets/favicon.svg" type="image/svg+xml">
+<script>
+  (function(){var m=document.cookie.match(/(?:^|;\s*)cg-theme=(dark|light)/);var t=m&&m[1];
+  if(!t){try{t=localStorage.getItem('cg-theme')}catch(e){}}
+  document.documentElement.dataset.theme=(t==='light')?'light':'dark';})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Schibsted+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Schibsted+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Schibsted+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"></noscript>
+<link rel="stylesheet" href="/openui/assets/cg-shell.css">
+<style>
+  html,body{overflow-x:clip;max-width:100vw}
+  .gd-pills{display:flex;gap:8px;flex-wrap:wrap;margin-block-start:14px}
+  .gd-hero-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:18px;align-items:stretch}
+  @media (max-width:980px){.gd-hero-grid{grid-template-columns:1fr}}
+  .gd-feature{
+    position:relative;border-radius:18px;overflow:hidden;cursor:zoom-in;
+    border:1px solid var(--border);box-shadow:var(--shadow-card);
+    background:var(--inset,#090C13);margin:0;
+  }
+  .gd-feature img{display:block;width:100%;height:100%;object-fit:cover}
+  .gd-feature figcaption{
+    position:absolute;inset-inline:0;inset-block-end:0;padding:12px 16px;
+    background:linear-gradient(transparent,rgba(6,8,13,.92));
+    font-family:"JetBrains Mono",monospace;font-size:11px;color:#CFD7E7;letter-spacing:.02em;
+  }
+  .gd-duo{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media (max-width:720px){.gd-duo{grid-template-columns:1fr}}
+  .gd-card{
+    border-radius:16px;overflow:hidden;cursor:zoom-in;margin:0;
+    background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow-card);
+    transition:border-color .18s ease,transform .18s ease;
+  }
+  .gd-card:hover{border-color:var(--border-strong);transform:translateY(-2px)}
+  .gd-card img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top}
+  .gd-card figcaption{
+    padding:12px 16px;font-family:"JetBrains Mono",monospace;font-size:11px;
+    color:var(--text-muted);border-block-start:1px solid var(--border);
+  }
+  .gd-panel{
+    background:var(--surface);border:1px solid var(--border);border-radius:18px;
+    box-shadow:var(--shadow-card);padding:22px;
+  }
+  .gd-panel h3{font-family:"Bricolage Grotesque",sans-serif;font-size:16px;font-weight:700;margin:0 0 6px}
+  .gd-panel p{color:var(--text-muted);font-size:13.5px;margin:0 0 14px}
+  .gd-code{
+    display:block;background:var(--inset,#090C13);border:1px solid var(--border);
+    border-radius:12px;padding:14px 16px;overflow-x:auto;
+    font-family:"JetBrains Mono",monospace;font-size:12px;line-height:1.65;color:var(--text-secondary);
+    white-space:pre;margin:0 0 14px;
+  }
+  .gd-code:last-child{margin-bottom:0}
+  .gd-grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-block-start:18px}
+  @media (max-width:980px){.gd-grid2{grid-template-columns:1fr}}
+  .gd-lightbox{
+    position:fixed;inset:0;z-index:200;display:none;place-items:center;
+    background:rgba(4,6,11,.9);backdrop-filter:blur(6px);cursor:zoom-out;padding:24px;
+  }
+  .gd-lightbox.is-open{display:grid}
+  .gd-lightbox img{max-width:min(1200px,94vw);max-height:88vh;border-radius:14px;border:1px solid var(--border-strong)}
+  .t-k{color:var(--accent)} .t-s{color:var(--ok)} .t-c{color:var(--text-muted)} .t-v{color:var(--gold)} .t-n{color:var(--warn)}
+</style>
+</head>
+<body>
+<div class="cg-app">
+  <aside class="cg-rail" id="cgRail" aria-label="Primary"></aside>
+  <div class="cg-scrim" id="cgScrim"></div>
+  <header class="cg-topbar" id="cgTopbar"></header>
+  <main class="cg-main"><div class="cg-canvas">
+
+    <div class="cg-hero">
+      <div>
+        <div class="cg-eyebrow">Renderer Track · $3,799 Mac Studio M5 Max</div>
+        <h1 class="cg-title">openui-godot</h1>
+        <p class="cg-sub">A 100% pure GDScript OpenUI Lang 1.0 engine + native Godot 4 renderer. Streaming AI-generated UI straight into real Control nodes and a diegetic in-world 3D holoscreen — zero Node, zero Python, zero WebView, zero bridge.</p>
+        <div class="gd-pills">
+          <span class="cg-pill is-ok"><span class="cg-dot"></span>Live</span>
+          <span class="cg-pill">64/64 Level-1 fixtures</span>
+          <span class="cg-pill">12/12 Interactions</span>
+          <span class="cg-pill">25/25 UI smoke</span>
+          <span class="cg-pill is-gold">Zero Bridge</span>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <a class="cg-pill is-accent" href="/openui">← All Burn The Chat entries</a>
+        <a class="cg-pill" href="https://github.com/DrDanielGrace/openui-godot" target="_blank" rel="noopener">GitHub ↗</a>
+      </div>
+    </div>
+
+    <div class="gd-hero-grid">
+      <figure class="gd-feature" data-cap="Dual surface — 2D HUD dock + in-world 3D holoscreen, one streamed program">
+        <img src="/openui/assets/godot/showcase_hangar.png" alt="3D Aerospace Hangar with procedural spacecraft and the World Director OpenUI deck docked on the right" loading="eager">
+        <figcaption>▲ showcase_hangar.png — dual 2D dock + procedural 3D hangar · real Metal render @ 60fps</figcaption>
+      </figure>
+      <div class="gd-panel">
+        <h3>Why it's a renderer-track win</h3>
+        <p>The official OpenUI Lang 1.0 spec runs on pure GDScript — lexer, streaming parser, ECMA-262 evaluator, reactive runtime — verified against the real conformance fixtures, then rendered as native Godot Controls on two surfaces at once.</p>
+        <code class="gd-code"><span class="t-k">const</span> Renderer = <span class="t-v">preload</span>(<span class="t-s">"res://addons/openui/ui/openui_renderer.gd"</span>)
+
+<span class="t-k">var</span> r = Renderer.<span class="t-v">new</span>(lib)
+add_child(r)
+r.world_command.connect(_on_world_command)
+r.state_changed.connect(_on_state_changed)
+r.<span class="t-v">push_chunk</span>(delta)  <span class="t-c"># or render_program(text)</span></code>
+        <code class="gd-code"><span class="t-c"># real conformance, run it yourself:</span>
+./run-demo.sh --headless --script res://tests/run_conformance.gd   <span class="t-c"># 64/64</span>
+./run-demo.sh --headless --script res://tests/run_interactions.gd  <span class="t-c"># 12/12</span>
+./run-demo.sh --headless --script res://tests/run_ui_smoke.gd      <span class="t-c"># 25/25</span></code>
+      </div>
+    </div>
+
+    <div class="gd-duo" style="margin-block-start:18px">
+      <figure class="gd-card" data-cap="Diegetic holoscreen — Red Alert mode, raycast-clickable SubViewport panel">
+        <img src="/openui/assets/godot/showcase_holo_alert.png" alt="In-world 3D holographic screen showing the World Director UI, red alert strip lights pulsing around it" loading="lazy">
+        <figcaption>showcase_holo_alert.png — SubViewport → emissive glass panel · raycast→UV input · GPUParticles thrusters</figcaption>
+      </figure>
+      <figure class="gd-card" data-cap="Six native _draw() vector charts streamed onto the 3D panel">
+        <img src="/openui/assets/godot/showcase_charts.png" alt="Bar and donut vector charts rendered on the in-world holoscreen with the live OpenUI Lang inspector" loading="lazy">
+        <figcaption>showcase_charts.png — 6 native _draw() charts + live &lt;&gt; OpenUI Lang source inspector</figcaption>
+      </figure>
+    </div>
+
+    <div class="gd-grid2">
+      <div class="gd-panel">
+        <h3>Quickstart</h3>
+        <p>One repo, one scene, zero dependencies beyond Godot 4.8-stable.</p>
+        <code class="gd-code"><span class="t-v">git clone</span> https://github.com/DrDanielGrace/openui-godot
+<span class="t-v">cd</span> openui-godot
+./run-demo.sh   <span class="t-c"># finds /Applications/Godot.app or godot in PATH</span></code>
+        <p>Optional live gateway — drop a key in <b>.env</b> (<span style="font-family:'JetBrains Mono',monospace;font-size:12px">THESYS_API_KEY / NEBIUS_API_KEY / OPENAI_API_KEY / OLLAMA_URL</span>) and preset 4 streams from a real model over a pure-GDScript HTTPClient SSE client.</p>
+      </div>
+      <div class="gd-panel">
+        <h3>What's inside</h3>
+        <p>Four streaming presets: <b>3D Hangar World Director</b> (sliders drive sun, thruster plumes, bloom, hull repaint, red alert), <b>RPG Merchant HUD</b> (reactive $credits, RadarChart), <b>Charts &amp; Kitchen Sink</b> (all 6 vector charts + Tabs/Accordion/Form/Table), and <b>Live AI Prompt</b>.</p>
+        <code class="gd-code"><span class="t-c">// OpenUI Lang 1.0 — streamed into the 3D world</span>
+$thruster_power = <span class="t-n">35</span>
+root = Stack([
+  Card(<span class="t-s">"HANGAR WORLD DIRECTOR"</span>, [
+    Slider(<span class="t-s">"Thruster Power"</span>, <span class="t-n">0</span>, <span class="t-n">100</span>, <span class="t-n">1</span>, $thruster_power),
+    Button(<span class="t-s">"Red Alert"</span>, @<span class="t-v">SetAlertMode</span>(<span class="t-s">"red"</span>), <span class="t-s">"danger"</span>)
+  ])
+])</code>
+      </div>
+    </div>
+
+    <footer class="cg-foot" style="margin-block-start:24px">
+      <span>creative grace · /openui/godot</span>
+      <a href="/openui">/openui showcase ↗</a>
+      <a href="https://github.com/DrDanielGrace/openui-godot" target="_blank" rel="noopener">github ↗</a>
+    </footer>
+  </div></main>
+</div>
+
+<div class="gd-lightbox" id="gdLightbox" role="dialog" aria-modal="true">
+  <img id="gdLightboxImg" alt="Full-size Godot 4.8 render">
+</div>
+
+<script src="/openui/assets/cg-shell.js"></script>
+<script>
+(function(){
+  "use strict";
+  var lb=document.getElementById("gdLightbox"),img=document.getElementById("gdLightboxImg");
+  document.querySelectorAll(".gd-feature img,.gd-card img").forEach(function(el){
+    el.addEventListener("click",function(){
+      img.src=el.src;img.alt=el.alt;lb.classList.add("is-open");
+    });
+  });
+  lb.addEventListener("click",function(){lb.classList.remove("is-open");});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")lb.classList.remove("is-open");});
+})();
+</script>
+</body>
+</html>

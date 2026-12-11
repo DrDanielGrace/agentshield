@@ -509,6 +509,11 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     return;
   }
 
+  if (method === "GET" && (pathname === "/openui/godot" || pathname === "/openui/godot/")) {
+    sendFile(res, path.join(VIEWS_DIR, "openui-godot.html"));
+    return;
+  }
+
   if (method === "GET" && pathname.startsWith("/openui/assets/")) {
     const rel = pathname.slice("/openui/assets/".length);
     const candidates = [

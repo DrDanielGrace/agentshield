@@ -175,7 +175,7 @@ const NAV: NavItem[] = [
   { section: "Burn The Chat" },
   { href: "/openui/agentshield", label: "AgentShield", icon: "shield", live: true, current: true },
   { href: "/openui/skyburn", label: "SkyBurn", icon: "radar", live: true },
-  { label: "openui-godot", icon: "cube", queued: true },
+  { href: "/openui/godot", label: "openui-godot", icon: "cube", live: true },
   { label: "UE5 Live World Director", icon: "cpu", queued: true },
   { section: "Ecosystem" },
   { href: "https://hackathon.creativegrace.tech/concordium", label: "Concordium", icon: "bolt" },
