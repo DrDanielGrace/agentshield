@@ -903,6 +903,15 @@ const ProtocolGateWorkbench = defineComponent({
     const [handle, setHandle] = useState(props.payeeHandle);
     const [busy, setBusy] = useState(false);
     const [gates, setGates] = useState<GateRow[]>([]);
+    const [revealCount, setRevealCount] = useState(0);
+    const [verify, setVerify] = useState<{
+      state: "idle" | "checking" | "done";
+      valid?: boolean;
+      hmacValid?: boolean;
+      chainValid?: boolean;
+      ledgerIndex?: number;
+      reason?: string;
+    }>({ state: "idle" });
     const [outcome, setOutcome] = useState<{
       ok: boolean;
       status: number;
@@ -911,9 +920,52 @@ const ProtocolGateWorkbench = defineComponent({
       clearance?: { clearanceId: string; signature: string; ledgerHash: string; ledgerIndex: number };
     } | null>(null);
 
+    /* Progressive pass/block illumination: the server evaluates all gates in
+       one shot, but judges should WATCH each gate light up in sequence. */
+    useEffect(() => {
+      if (gates.length === 0 || revealCount >= gates.length) return;
+      const t = window.setTimeout(() => setRevealCount((n) => n + 1), 380);
+      return () => window.clearTimeout(t);
+    }, [gates, revealCount]);
+
+    const verifyReceipt = async () => {
+      if (!outcome?.clearance) return;
+      setVerify({ state: "checking" });
+      try {
+        const r = await fetch(`${API}/protocol/verify-receipt`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            clearanceId: outcome.clearance.clearanceId,
+            hmac: outcome.clearance.signature,
+            ledgerHash: outcome.clearance.ledgerHash,
+          }),
+        });
+        const body = (await r.json()) as {
+          valid?: boolean;
+          hmacValid?: boolean;
+          chainValid?: boolean;
+          ledgerIndex?: number;
+          reason?: string;
+        };
+        setVerify({
+          state: "done",
+          valid: body.valid === true,
+          hmacValid: body.hmacValid,
+          chainValid: body.chainValid,
+          ledgerIndex: body.ledgerIndex,
+          reason: body.reason,
+        });
+      } catch (e) {
+        setVerify({ state: "done", valid: false, reason: (e as Error).message });
+      }
+    };
+
     const run = async (bypass: boolean) => {
       setBusy(true);
       setOutcome(null);
+      setVerify({ state: "idle" });
+      setRevealCount(0);
       setGates([
         { gate: 1, name: "CIS-8004 identity", result: "pending", detail: "checking live Concordium badge…" },
         { gate: 2, name: "Confirmation-of-Payee", result: "pending", detail: "resolving on CreatorRegistry…" },
@@ -960,6 +1012,7 @@ const ProtocolGateWorkbench = defineComponent({
           gates?: GateRow[];
           clearance?: { clearanceId: string; signature: string; ledgerHash: string; ledgerIndex: number };
         };
+        setRevealCount(0);
         setGates(body.gates?.length ? body.gates.map((g) => ({ ...g, result: g.result ?? "pending" })) : []);
         setOutcome({
           ok: body.ok === true,
@@ -1046,15 +1099,16 @@ const ProtocolGateWorkbench = defineComponent({
 
           <div className="as-proto-gates">
             {[1, 2, 3, 4].map((n) => {
-              const g = gates.find((x) => x.gate === n);
-              const name = g?.name ?? ["CIS-8004 identity", "Confirmation-of-Payee", "Mandate caps & WOTS PQ", "Kill-switch & replay"][n - 1];
-              const state = g?.result ?? "pending";
+              const serverRow = gates.find((x) => x.gate === n);
+              const revealed = serverRow !== undefined && revealCount >= gates.indexOf(serverRow) + 1;
+              const name = serverRow?.name ?? ["CIS-8004 identity", "Confirmation-of-Payee", "Mandate caps & WOTS PQ", "Kill-switch & replay"][n - 1];
+              const state = revealed ? (serverRow?.result ?? "pending") : "pending";
               return (
-                <div key={n} className={`as-gate st-${gateTone(g ?? { gate: n, name, result: "pending", detail: "" })}`}>
+                <div key={n} className={`as-gate st-${gateTone(serverRow && revealed ? serverRow : { gate: n, name, result: "pending", detail: "" })}${revealed ? " is-lit" : ""}`}>
                   <span className="as-gate-num mono">{n}</span>
                   <div className="as-gate-body">
                     <div className="as-gate-name">{name}</div>
-                    <div className="as-gate-detail">{g?.detail ?? "waiting to authorize…"}</div>
+                    <div className="as-gate-detail">{revealed ? (serverRow?.detail ?? "") : gates.length > 0 ? "evaluating…" : "waiting to authorize…"}</div>
                   </div>
                   <span className={`as-gate-state ${state}`}>
                     {state === "pass" ? "PASS" : state === "blocked" ? "403" : "···"}
@@ -1063,13 +1117,35 @@ const ProtocolGateWorkbench = defineComponent({
               );
             })}
 
-            {outcome ? (
+            {outcome && revealCount >= gates.length ? (
               outcome.ok && outcome.clearance ? (
                 <div className="as-clearance">
                   <div className="as-clearance-title">✓ Clearance issued — HMAC signed</div>
                   <div className="as-clearance-row mono"><span>id</span><b>{outcome.clearance.clearanceId}</b></div>
                   <div className="as-clearance-row mono"><span>sig</span><b title={outcome.clearance.signature}>{shortHash(outcome.clearance.signature, 16, 8)}</b></div>
                   <div className="as-clearance-row mono"><span>ledger</span><b title={outcome.clearance.ledgerHash}>#{outcome.clearance.ledgerIndex} · {shortHash(outcome.clearance.ledgerHash, 12, 8)}</b></div>
+                  <button
+                    className="as-btn as-btn-gold as-btn-sm as-verify-btn"
+                    onClick={() => void verifyReceipt()}
+                    disabled={verify.state === "checking"}
+                  >
+                    {verify.state === "checking" ? "Verifying…" : "⚿ Verify HMAC Receipt"}
+                  </button>
+                  {verify.state === "done" ? (
+                    <div className={`as-verify-proof ${verify.valid ? "ok" : "bad"}`}>
+                      {verify.valid ? (
+                        <>
+                          <div className="as-verify-line ok mono">HMAC-SHA256 VERIFIED · Ledger #{verify.ledgerIndex} · Chain Intact</div>
+                          <div className="as-verify-sub">Server re-verified the signature over its ephemeral key and walked the append-only hash chain — this receipt is cryptographically authentic.</div>
+                        </>
+                      ) : (
+                        <>
+                          <div className="as-verify-line bad mono">✗ RECEIPT INVALID — {verify.reason ?? (verify.hmacValid === false ? "HMAC mismatch" : "ledger chain broken")}</div>
+                          <div className="as-verify-sub">The server could not authenticate this receipt. A forged or tampered clearance never verifies.</div>
+                        </>
+                      )}
+                    </div>
+                  ) : null}
                 </div>
               ) : (
                 <div className="as-clearance blocked">

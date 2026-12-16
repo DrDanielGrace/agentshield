@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="openui-godot — 100% pure GDScript OpenUI Lang 1.0 engine + native Godot 4 renderer. Zero bridge, zero WebView. 64/64 + 12/12 official conformance.">
+<meta name="description" content="openui-godot — 100% pure GDScript OpenUI Lang 1.0 engine + native Godot 4 renderer. Zero bridge, zero WebView. 76/76 official conformance · 95 native components · 73 builtins.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Creative Grace">
 <meta property="og:title" content="openui-godot — Pure GDScript OpenUI Lang 1.0 Renderer">
-<meta property="og:description" content="Streaming OpenUI Lang into real Godot 4 Controls and a diegetic 3D holoscreen. 64/64 + 12/12 official conformance fixtures passing.">
-<meta property="og:image" content="https://hackathon.creativegrace.tech/openui/assets/godot/showcase_hangar.png">
+<meta property="og:description" content="Streaming OpenUI Lang into real Godot 4 Controls and a diegetic 3D holoscreen. 76/76 official conformance · 95 native components · 73 builtins · 100% stream final-state equality vs @openuidev/lang-core 1.3.0.">
+<meta property="og:image" content="https://hackathon.creativegrace.tech/openui/assets/godot/1_planet_midnight.png">
 <title>openui-godot · Pure GDScript OpenUI Lang 1.0 Renderer — Creative Grace</title>
 <link rel="icon" href="/openui/assets/favicon.svg" type="image/svg+xml">
 <script>
@@ -26,14 +26,15 @@
 <style>
   html,body{overflow-x:clip;max-width:100vw}
   .gd-pills{display:flex;gap:8px;flex-wrap:wrap;margin-block-start:14px}
-  .gd-hero-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:18px;align-items:stretch}
+  .gd-hero-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:start}
+  .gd-hero-grid>*{min-width:0}
   @media (max-width:980px){.gd-hero-grid{grid-template-columns:1fr}}
   .gd-feature{
     position:relative;border-radius:18px;overflow:hidden;cursor:zoom-in;
     border:1px solid var(--border);box-shadow:var(--shadow-card);
     background:var(--inset,#090C13);margin:0;
   }
-  .gd-feature img{display:block;width:100%;height:100%;object-fit:cover}
+  .gd-feature img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover}
   .gd-feature figcaption{
     position:absolute;inset-inline:0;inset-block-end:0;padding:12px 16px;
     background:linear-gradient(transparent,rgba(6,8,13,.92));
@@ -59,8 +60,9 @@
   .gd-panel h3{font-family:"Bricolage Grotesque",sans-serif;font-size:16px;font-weight:700;margin:0 0 6px}
   .gd-panel p{color:var(--text-muted);font-size:13.5px;margin:0 0 14px}
   .gd-code{
+    overflow-x:auto;max-width:100%;
     display:block;background:var(--inset,#090C13);border:1px solid var(--border);
-    border-radius:12px;padding:14px 16px;overflow-x:auto;
+    border-radius:12px;padding:14px 16px;
     font-family:"JetBrains Mono",monospace;font-size:12px;line-height:1.65;color:var(--text-secondary);
     white-space:pre;margin:0 0 14px;
   }
@@ -90,9 +92,11 @@
         <p class="cg-sub">A 100% pure GDScript OpenUI Lang 1.0 engine + native Godot 4 renderer. Streaming AI-generated UI straight into real Control nodes and a diegetic in-world 3D holoscreen — zero Node, zero Python, zero WebView, zero bridge.</p>
         <div class="gd-pills">
           <span class="cg-pill is-ok"><span class="cg-dot"></span>Live</span>
-          <span class="cg-pill">64/64 Level-1 fixtures</span>
-          <span class="cg-pill">12/12 Interactions</span>
-          <span class="cg-pill">25/25 UI smoke</span>
+          <span class="cg-pill">76/76 Spec (64 L1 + 12 L2)</span>
+          <span class="cg-pill">95 Native Controls</span>
+          <span class="cg-pill">73 Builtins · 101/101</span>
+          <span class="cg-pill">30/30 UI Smoke</span>
+          <span class="cg-pill">100% Stream Final-State Parity</span>
           <span class="cg-pill is-gold">Zero Bridge</span>
         </div>
       </div>
@@ -103,9 +107,9 @@
     </div>
 
     <div class="gd-hero-grid">
-      <figure class="gd-feature" data-cap="Dual surface — 2D HUD dock + in-world 3D holoscreen, one streamed program">
-        <img src="/openui/assets/godot/showcase_hangar.png" alt="3D Aerospace Hangar with procedural spacecraft and the World Director OpenUI deck docked on the right" loading="eager">
-        <figcaption>▲ showcase_hangar.png — dual 2D dock + procedural 3D hangar · real Metal render @ 60fps</figcaption>
+      <figure class="gd-feature" data-cap="3D Planet Studio — live OpenUI Lang source on the left, shader planet + camera-facing holoscreen in center, plain-English control cards on the right">
+        <img src="/openui/assets/godot/1_planet_midnight.png" alt="3D Planet Studio in Midnight Flight Deck theme — procedural shader planet, golden orbital ring, glowing in-world holoscreen, and live OpenUI Lang inspector" loading="eager">
+        <figcaption>▲ 1_planet_midnight.png — 3D Planet Studio · procedural shader planet + diegetic holoscreen + live OpenUI Lang · real Metal render</figcaption>
       </figure>
       <div class="gd-panel">
         <h3>Why it's a renderer-track win</h3>
@@ -118,21 +122,36 @@ r.world_command.connect(_on_world_command)
 r.state_changed.connect(_on_state_changed)
 r.<span class="t-v">push_chunk</span>(delta)  <span class="t-c"># or render_program(text)</span></code>
         <code class="gd-code"><span class="t-c"># real conformance, run it yourself:</span>
-./run-demo.sh --headless --script res://tests/run_conformance.gd   <span class="t-c"># 64/64</span>
-./run-demo.sh --headless --script res://tests/run_interactions.gd  <span class="t-c"># 12/12</span>
-./run-demo.sh --headless --script res://tests/run_ui_smoke.gd      <span class="t-c"># 25/25</span></code>
+./run-demo.sh --headless --script res://tests/run_conformance.gd           <span class="t-c"># 64/64</span>
+./run-demo.sh --headless --script res://tests/run_interactions.gd          <span class="t-c"># 12/12</span>
+./run-demo.sh --headless --script res://tests/run_functions.gd             <span class="t-c"># 101/101</span>
+./run-demo.sh --headless --script res://tests/run_streaming_placeholders.gd <span class="t-c"># 7/7</span>
+./run-demo.sh --headless --script res://tests/run_ui_smoke.gd              <span class="t-c"># 30/30</span>
+node tools/stream_equality.mjs  <span class="t-c"># 1,424 prefixes · 100% final-state equality (20/20) · 98.0% mid-stream parity</span></code>
       </div>
     </div>
 
     <div class="gd-duo" style="margin-block-start:18px">
-      <figure class="gd-card" data-cap="Diegetic holoscreen — Red Alert mode, raycast-clickable SubViewport panel">
-        <img src="/openui/assets/godot/showcase_holo_alert.png" alt="In-world 3D holographic screen showing the World Director UI, red alert strip lights pulsing around it" loading="lazy">
-        <figcaption>showcase_holo_alert.png — SubViewport → emissive glass panel · raycast→UV input · GPUParticles thrusters</figcaption>
+      <figure class="gd-card" data-cap="Warm Archival Paper theme — hot-swapped live across 2D HUD and 3D holoscreen, reactive $state fully preserved">
+        <img src="/openui/assets/godot/2_planet_paper.png" alt="3D Planet Studio hot-swapped into Warm Archival Paper theme with all slider and toggle state preserved" loading="lazy">
+        <figcaption>2_planet_paper.png — 1 of 3 hot-swap themes (Midnight / Paper / Emerald) · $state survives theme switch</figcaption>
       </figure>
-      <figure class="gd-card" data-cap="Six native _draw() vector charts streamed onto the 3D panel">
-        <img src="/openui/assets/godot/showcase_charts.png" alt="Bar and donut vector charts rendered on the in-world holoscreen with the live OpenUI Lang inspector" loading="lazy">
-        <figcaption>showcase_charts.png — 6 native _draw() charts + live &lt;&gt; OpenUI Lang source inspector</figcaption>
+      <figure class="gd-card" data-cap="Live Vector Charts & SVG — native _draw() SVG primitives, ScatterChart, interactive Flashcard and deterministic Celebration">
+        <img src="/openui/assets/godot/3_charts_svg.png" alt="Vector and Fun tab showing native SVG primitives, a scatter chart, a flip flashcard and a confetti celebration button" loading="lazy">
+        <figcaption>3_charts_svg.png — native SVG primitives (Path M/L/H/V/C/Q/Z) + ScatterChart + Flashcard + Celebration</figcaption>
       </figure>
+    </div>
+    <div class="gd-duo" style="margin-block-start:18px">
+      <figure class="gd-card" data-cap="RPG Merchant HUD — reactive credits, live inventory math, native RadarChart">
+        <img src="/openui/assets/godot/4_shop_hud.png" alt="Game Shop HUD preset with reactive credits, inventory table, radar stat chart and live streaming source" loading="lazy">
+        <figcaption>4_shop_hud.png — RPG Merchant HUD · reactive $credits re-render at 60fps with zero LLM calls</figcaption>
+      </figure>
+      <div class="gd-panel">
+        <h3>Proofs judges can verify</h3>
+        <p><b>Stream equality vs <span style="font-family:'JetBrains Mono',monospace;font-size:12px">@openuidev/lang-core</span> 1.3.0:</b> 1,424 streamed prefixes across 20 programs — <b>100% final-state equality (20/20)</b>, 98.0% mid-stream exact parity. Methodology in <span style="font-family:'JetBrains Mono',monospace;font-size:12px">docs/STREAM_EQUALITY.md</span>.</p>
+        <p><b>Real benchmark (M-series Mac, Godot 4.8):</b> 200-statement program — parse <b>p50 11.0 ms</b> / p95 23.2 ms per push · evaluate <b>p50 0.22 ms</b> · render reconcile 34.7 ms. Full table in <span style="font-family:'JetBrains Mono',monospace;font-size:12px">docs/BENCH.md</span>.</p>
+        <p><b>Coverage:</b> 95 native Godot 4 components (no stub-only boxes) + 73 built-in functions — machine-generated matrix in <span style="font-family:'JetBrains Mono',monospace;font-size:12px">docs/COVERAGE.md</span>. CI runs all 5 suites on every push via Godot 4 headless Linux.</p>
+      </div>
     </div>
 
     <div class="gd-grid2">
@@ -146,7 +165,7 @@ r.<span class="t-v">push_chunk</span>(delta)  <span class="t-c"># or render_prog
       </div>
       <div class="gd-panel">
         <h3>What's inside</h3>
-        <p>Four streaming presets: <b>3D Hangar World Director</b> (sliders drive sun, thruster plumes, bloom, hull repaint, red alert), <b>RPG Merchant HUD</b> (reactive $credits, RadarChart), <b>Charts &amp; Kitchen Sink</b> (all 6 vector charts + Tabs/Accordion/Form/Table), and <b>Live AI Prompt</b>.</p>
+        <p>Four streaming presets: <b>3D Planet Studio</b> (sliders drive sun elevation, reactor power, orbital alert states on a shader planet), <b>Game Shop HUD</b> (reactive $credits, RadarChart), <b>Live Vector Charts</b> (all vector charts + SVG primitives + ScatterChart + Flashcard + Celebration), and <b>AI Prompt</b>. Three themes — Midnight Flight Deck, Warm Archival Paper, Tactical Emerald — hot-swap across the 2D HUD and 3D holoscreen without losing state.</p>
         <code class="gd-code"><span class="t-c">// OpenUI Lang 1.0 — streamed into the 3D world</span>
 $thruster_power = <span class="t-n">35</span>
 root = Stack([

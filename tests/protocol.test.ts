@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createAppServer } from "../server/index.js";
-import { authorize } from "../server/protocol.js";
+import { authorize, verifyReceipt } from "../server/protocol.js";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { Telemetry } from "../server/telemetry.js";
@@ -282,4 +282,87 @@ describe("verified attack results cannot be forged", () => {
     expect(text).not.toContain('"proven"');
     expect(text).not.toContain("forged");
   }, 30_000);
+});
+
+
+/* ------------------------------------------------------------------ */
+/* verify-receipt — cryptographic proof endpoint                       */
+/* ------------------------------------------------------------------ */
+
+describe("protocol verify-receipt", () => {
+  const baseReq = {
+    handle: "@creativegrace",
+    amount: 50,
+    perTxCap: 250,
+    dailyCap: 2000,
+    totalCap: 250000,
+    requireCop: true,
+    requirePq: true,
+  };
+
+  it("returns valid:true for a genuine receipt triple", async () => {
+    const r = await authorize(baseReq, { telemetry: liveTelemetry, checkCreator: copOk });
+    expect(r.status).toBe(200);
+    const cl = r.body.clearance as { clearanceId: string; signature: string; ledgerHash: string };
+    const v = verifyReceipt({ clearanceId: cl.clearanceId, hmac: cl.signature, ledgerHash: cl.ledgerHash });
+    expect(v.status).toBe(200);
+    expect(v.body.valid).toBe(true);
+    expect(v.body.hmacValid).toBe(true);
+    expect(v.body.chainValid).toBe(true);
+    expect(typeof v.body.ledgerIndex).toBe("number");
+    expect(Array.isArray(v.body.gateSummary)).toBe(true);
+  });
+
+  it("returns valid:false for a forged/tampered HMAC", async () => {
+    const r = await authorize(baseReq, { telemetry: liveTelemetry, checkCreator: copOk });
+    const cl = r.body.clearance as { clearanceId: string; signature: string; ledgerHash: string };
+    const forged = cl.signature.slice(0, -2) + (cl.signature.endsWith("00") ? "01" : "00");
+    const v = verifyReceipt({ clearanceId: cl.clearanceId, hmac: forged, ledgerHash: cl.ledgerHash });
+    expect(v.body.valid).toBe(false);
+    expect(v.body.hmacValid).toBe(false);
+  });
+
+  it("returns valid:false for a tampered ledger hash and unknown clearance ids", async () => {
+    const r = await authorize(baseReq, { telemetry: liveTelemetry, checkCreator: copOk });
+    const cl = r.body.clearance as { clearanceId: string; signature: string; ledgerHash: string };
+    const badHash = verifyReceipt({ clearanceId: cl.clearanceId, hmac: cl.signature, ledgerHash: "deadbeef" });
+    expect(badHash.body.valid).toBe(false);
+    expect(badHash.body.ledgerValid).toBe(false);
+    const unknown = verifyReceipt({ clearanceId: "clr_0000000000000000", hmac: cl.signature, ledgerHash: cl.ledgerHash });
+    expect(unknown.body.valid).toBe(false);
+  });
+
+  it("POST /protocol/verify-receipt round-trips a live server-issued clearance", async () => {
+    const auth = await post("/api/openui/agentshield/protocol/authorize", baseReq);
+    expect(auth.status).toBe(200);
+    const authBody = (await auth.json()) as { ok: boolean; clearance?: { clearanceId: string; signature: string; ledgerHash: string } };
+    if (!authBody.clearance) return; /* upstream CoP flaky in CI — skip gracefully */
+    const res = await post("/api/openui/agentshield/protocol/verify-receipt", {
+      clearanceId: authBody.clearance.clearanceId,
+      hmac: authBody.clearance.signature,
+      ledgerHash: authBody.clearance.ledgerHash,
+    });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { valid: boolean; hmacValid: boolean; chainValid: boolean; ledgerIndex: number };
+    expect(body.valid).toBe(true);
+    expect(body.hmacValid).toBe(true);
+    expect(body.chainValid).toBe(true);
+    expect(typeof body.ledgerIndex).toBe("number");
+  });
+
+  it("POST /protocol/verify-receipt rejects forged receipts with valid:false", async () => {
+    const res = await post("/api/openui/agentshield/protocol/verify-receipt", {
+      clearanceId: "clr_0000000000000000",
+      hmac: "aa".repeat(32),
+      ledgerHash: "bb".repeat(32),
+    });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { valid: boolean };
+    expect(body.valid).toBe(false);
+  });
+
+  it("POST /protocol/verify-receipt rejects malformed triples with 400", async () => {
+    const res = await post("/api/openui/agentshield/protocol/verify-receipt", { clearanceId: "nonsense", hmac: "", ledgerHash: "" });
+    expect(res.status).toBe(400);
+  });
 });

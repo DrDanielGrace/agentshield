@@ -64,6 +64,46 @@ export function extractHandle(prompt: string): string | null {
   return m ? `@${m[1]}` : null;
 }
 
+export interface ExtractedCaps {
+  perTx?: number;
+  daily?: number;
+  total?: number;
+  amount?: number;
+}
+
+/* Pull dollar caps/amounts out of free-text judge prompts so the generated
+   deck seeds its interactive sliders with the exact numbers the user typed.
+   Examples: "set $250 per tx, $1200 daily" / "pay $850 to @creativegrace"
+   / "caps: 300 per transaction, 5000 per day, lifetime 90000". */
+export function extractCaps(prompt: string): ExtractedCaps {
+  const out: ExtractedCaps = {};
+  const num = "(?:\\$\\s*)?(\\d+(?:,\\d{3})*(?:\\.\\d+)?)";
+  const toNum = (x: string) => Number(x.replace(/,/g, ""));
+  const rules: [RegExp, keyof ExtractedCaps][] = [
+    [new RegExp(`${num}\\s*(?:per[- ]?(?:tx|transaction)|/tx|each[- ]transaction)`, "i"), "perTx"],
+    [new RegExp(`(?:per[- ]?(?:tx|transaction)|/tx)[^0-9$]{0,16}${num}`, "i"), "perTx"],
+    [new RegExp(`${num}\\s*(?:per[- ]?day|daily|a day|/day|each[- ]day)`, "i"), "daily"],
+    [new RegExp(`(?:daily|per[- ]?day)[^0-9$]{0,16}${num}`, "i"), "daily"],
+    [new RegExp(`${num}\\s*(?:total|lifetime|overall|all[- ]time)`, "i"), "total"],
+    [new RegExp(`(?:total|lifetime|overall)[^0-9$]{0,16}${num}`, "i"), "total"],
+    [new RegExp(`(?:pay|send|transfer|authorize|spend)\\s+(?:up[- ]to[- ])?${num}`, "i"), "amount"],
+  ];
+  for (const [re, key] of rules) {
+    const m = prompt.match(re);
+    if (m && Number.isFinite(toNum(m[1])) && toNum(m[1]) > 0) {
+      if (out[key] === undefined) out[key] = toNum(m[1]);
+    }
+  }
+  /* A lone payment-flavoured amount with no caps language at all. */
+  if (out.amount === undefined && out.perTx === undefined && out.daily === undefined && out.total === undefined) {
+    if (/pay|send|transfer|authorize|spend/i.test(prompt)) {
+      const m = prompt.match(new RegExp(`\\$\\s*(\\d+(?:,\\d{3})*(?:\\.\\d+)?)`));
+      if (m && toNum(m[1]) > 0) out.amount = toNum(m[1]);
+    }
+  }
+  return out;
+}
+
 /* Only accept well-formed handles; anything else degrades to "@unknown". */
 const safeHandle = (h: string | null | undefined): string => {
   if (!h || !HANDLE_RE.test(h)) return "@unknown";
@@ -82,6 +122,7 @@ export function detectIntent(prompt: string): Intent {
   if (killswitch > 0) return "killswitch";
   if (attack > 0) return "attack";
   if (protocol > 0) return "protocol";
+  if (Object.keys(extractCaps(prompt)).length > 0 && mandate === 0 && lookup === 0) return "protocol";
   /* lookup only when the prompt specifically asks to check/verify a @handle
      and is not asking for the attack lab / protocol flows */
   if (hasHandle && lookup > 0 && attack === 0) return "lookup";
@@ -173,16 +214,24 @@ function auditDeck(tel: Telemetry): string {
     .join("\n");
 }
 
-function protocolDeck(tel: Telemetry): string {
+function protocolDeck(tel: Telemetry, caps?: ExtractedCaps, prompt?: string): string {
   const mandateAddr = tel.qday.contracts?.AgentLicenseMandate ?? "";
+  const amount = caps?.amount ?? 180;
+  const perTx = Math.max(caps?.perTx ?? 250, amount);  /* never seed a demo that self-blocks */
+  const daily = Math.max(caps?.daily ?? 2000, perTx);
+  const total = Math.max(caps?.total ?? 250000, daily);
+  const custom = prompt && caps && Object.keys(caps).length > 0;
+  const subtitle = custom
+    ? `${trim(prompt, 90)} — your exact amounts seeded below · QDay block #${tel.qday.blockNumber ?? "—"} · agent #${tel.concordium.tokenId ?? "1851"} ${tel.concordium.decision ?? "—"}`
+    : "Every payment clears four server-enforced gates — or dies with a signed 403. Client flags cannot skip a single step";
   return [
-    `$amount = 180`,
-    `$perTx = 250`,
-    `$daily = 2000`,
-    `$total = 250000`,
+    `$amount = ${amount}`,
+    `$perTx = ${perTx}`,
+    `$daily = ${daily}`,
+    `$total = ${total}`,
     `$cop = true`,
     `$pq = true`,
-    `root = ShieldDeck("4-Gate Transaction Protocol", "Every payment clears four server-enforced gates — or dies with a signed 403. Client flags cannot skip a single step", "protocol", [wb, metrics, actions])`,
+    `root = ShieldDeck("4-Gate Transaction Protocol", ${q(subtitle)}, "protocol", [wb, metrics, actions])`,
     `wb = ProtocolGateWorkbench("@creativegrace", "@creativegracex", $amount, $perTx, $daily, $total, $cop, $pq, "tUSD8", "2")`,
     `metrics = MetricRow([g1, g2, g3, g4])`,
     `g1 = MetricTile("Gate 1", "CIS-8004", ${q(`badge ${tel.concordium.checksPassed ?? "?"}/${tel.concordium.checksTotal ?? "?"} · ${tel.concordium.decision ?? "—"}`)}, "accent")`,
@@ -196,15 +245,22 @@ function protocolDeck(tel: Telemetry): string {
   ].join("\n");
 }
 
-function mandateDeck(tel: Telemetry): string {
+function mandateDeck(tel: Telemetry, caps?: ExtractedCaps, prompt?: string): string {
   const mandateAddr = tel.qday.contracts?.AgentLicenseMandate ?? "";
+  const perTx = caps?.perTx ?? 250;
+  const daily = Math.max(caps?.daily ?? 2000, perTx);
+  const total = Math.max(caps?.total ?? 250000, daily);
+  const custom = prompt && caps && (caps.perTx !== undefined || caps.daily !== undefined || caps.total !== undefined);
+  const subtitle = custom
+    ? `${trim(prompt, 90)} — seeded with your exact caps · QDay block #${tel.qday.blockNumber ?? "—"} · agent #${tel.concordium.tokenId ?? "1851"} ${tel.concordium.decision ?? "—"}`
+    : "Drag the sliders. Safety score, 24h exposure and the policy spec re-render at 60fps — zero extra LLM calls";
   return [
-    `$perTx = 250`,
-    `$daily = 2000`,
-    `$total = 250000`,
+    `$perTx = ${perTx}`,
+    `$daily = ${daily}`,
+    `$total = ${total}`,
     `$cop = true`,
     `$pq = true`,
-    `root = ShieldDeck("Mandate Firewall — Interactive Caps", "Drag the sliders. Safety score, 24h exposure and the policy spec re-render at 60fps — zero extra LLM calls", "mandate", [wb, readout, actions])`,
+    `root = ShieldDeck("Mandate Firewall — Interactive Caps", ${q(subtitle)}, "mandate", [wb, readout, actions])`,
     `wb = MandateCapWorkbench($perTx, $daily, $total, $cop, $pq, "tUSD8", "2")`,
     `readout = MetricRow([r1, r2, r3])`,
     `r1 = MetricTile("Mandate contract", ${q(mandateAddr ? `${mandateAddr.slice(0, 10)}…` : "—")}, ${q(`QDay ${tel.qday.chainId ?? 44005}`)}, "accent")`,
@@ -327,11 +383,12 @@ export function synthesize(input: SynthesizeInput): { intent: Intent; program: s
      requested — it must never hijack an attack/mandate/killswitch deck. */
   if (!input.scenario && input.cop && (intent === "audit" || intent === "lookup")) intent = "lookup";
   const tel = input.telemetry;
+  const caps = extractCaps(input.prompt);
   switch (intent) {
     case "mandate":
-      return { intent, program: mandateDeck(tel) };
+      return { intent, program: mandateDeck(tel, caps, input.prompt) };
     case "protocol":
-      return { intent, program: protocolDeck(tel) };
+      return { intent, program: protocolDeck(tel, caps, input.prompt) };
     case "attack":
       return { intent, program: attackDeck(tel, input.attackResults) };
     case "killswitch":

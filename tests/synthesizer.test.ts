@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createParser } from "@openuidev/lang-core";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { detectIntent, extractHandle, synthesize } from "../server/synthesizer.js";
+import { detectIntent, extractCaps, extractHandle, synthesize } from "../server/synthesizer.js";
 import type { Telemetry } from "../server/telemetry.js";
 
 const spec = JSON.parse(
@@ -276,5 +276,59 @@ describe("OpenUI Lang injection & URL safety", () => {
     expect(safeHttpsUrl("//evil.example/x")).toBeNull();
     expect(safeHttpsUrl("not a url")).toBeNull();
     expect(safeHttpsUrl("https://ccdexplorer.io/testnet/x")).toBe("https://ccdexplorer.io/testnet/x");
+  });
+});
+
+
+describe("extractCaps — custom dollar extraction", () => {
+  const synth = (prompt: string) => synthesize({ prompt, telemetry });
+
+  it('"set $250 per tx, $1200 daily" seeds the exact caps into the mandate deck', () => {
+    const { program } = synth("Open the mandate firewall and set $250 per tx, $1200 daily");
+    expect(program).toContain("$perTx = 250");
+    expect(program).toContain("$daily = 1200");
+    expect(program).toContain("seeded with your exact caps");
+  });
+
+  it('"pay $850 to @creativegrace" seeds the authorization amount into the protocol deck', () => {
+    const { intent, program } = synth("pay $850 to @creativegrace through the 4-gate protocol");
+    expect(intent).toBe("protocol");
+    expect(program).toContain("$amount = 850");
+  });
+
+  it("comma-formatted and decimal amounts parse cleanly", () => {
+    expect(extractCaps("cap it at $1,250 per transaction")).toMatchObject({ perTx: 1250 });
+    expect(extractCaps("daily limit of $2,500.50")).toMatchObject({ daily: 2500.5 });
+    expect(extractCaps("$90000 total lifetime")).toMatchObject({ total: 90000 });
+  });
+
+  it("prompts with no dollar amounts extract nothing", () => {
+    expect(extractCaps("show me the attack lab proofs")).toEqual({});
+  });
+
+  it("cap-only prompts route to the protocol deck when no other intent dominates", () => {
+    expect(detectIntent("pay $850 to @creativegrace")).toBe("protocol");
+  });
+});
+
+describe("extractHandle — @handle extraction", () => {
+  it("extracts a well-formed @handle", () => {
+    expect(extractHandle("verify @creativegrace before paying")).toBe("@creativegrace");
+    expect(extractHandle("check @agent_01.lookalike")).toBe("@agent_01.lookalike");
+  });
+
+  it("returns null when no @handle is present — never hijacks non-lookup prompts", () => {
+    expect(extractHandle("show the kill-switch console")).toBeNull();
+    expect(extractHandle("run the attack proofs")).toBeNull();
+  });
+
+  it("handle-less prompts never force the lookup intent", () => {
+    expect(detectIntent("open the live attack lab")).not.toBe("lookup");
+    expect(detectIntent("show the mandate caps")).not.toBe("lookup");
+  });
+
+  it("the extracted handle flows into the lookup deck", () => {
+    const { program } = synthesize({ prompt: "verify @creativegracex handle", telemetry });
+    expect(program).toContain("@creativegracex");
   });
 });

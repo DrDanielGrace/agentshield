@@ -540,3 +540,94 @@ html[data-theme="dark"] .as-tok-comp { color: var(--accent); }
   box-shadow: var(--shadow-card); animation: as-toast-in .22s ease;
 }
 @keyframes as-toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* ---------------- Burn The Chat compare mode ---------------- */
+.as-wallcard {
+  border: 1px solid var(--danger, #c0392b);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(192, 57, 43, 0.06), rgba(192, 57, 43, 0.02));
+  padding: 18px 20px;
+  max-width: 760px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.as-wallcard-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.as-wallcard-logo { font-weight: 700; opacity: 0.85; }
+.as-wallcard-user {
+  font-size: 13px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(128, 128, 128, 0.12);
+  opacity: 0.9;
+}
+.as-wallcard-para { font-size: 13.5px; line-height: 1.65; opacity: 0.72; margin: 0; }
+.as-wallcard-sugg { display: flex; gap: 8px; flex-wrap: wrap; }
+.as-wallcard-chip {
+  font-size: 12px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  background: transparent;
+  color: inherit;
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.as-burn-cta {
+  margin-top: 6px;
+  padding: 13px 20px;
+  border-radius: 12px;
+  border: none;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  color: #fff;
+  background: linear-gradient(120deg, #c0392b, #e67e22);
+  box-shadow: 0 0 24px rgba(230, 126, 34, 0.35);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.as-burn-cta:hover { transform: translateY(-1px); box-shadow: 0 0 36px rgba(230, 126, 34, 0.55); }
+.as-compare-toggle.is-burning {
+  border-color: #e67e22 !important;
+  color: #e67e22 !important;
+  box-shadow: 0 0 12px rgba(230, 126, 34, 0.3);
+}
+.as-savings-pill { font-variant-numeric: tabular-nums; }
+
+/* ---------------- Guided judge tour ---------------- */
+.as-tourpill {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 175, 55, 0.5);
+  background: rgba(10, 14, 24, 0.92);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), 0 0 20px rgba(212, 175, 55, 0.18);
+  max-width: min(860px, 92vw);
+}
+.cg-theme-paper .as-tourpill { background: rgba(255, 252, 246, 0.95); }
+.as-tourpill-caption { font-size: 12.5px; line-height: 1.4; opacity: 0.92; }
+
+/* ---------------- 4-gate illumination + receipt verifier ---------------- */
+.as-gate { transition: opacity 0.3s ease, transform 0.3s ease, box-shadow 0.3s ease; }
+.as-gate.is-lit { animation: as-gate-lit 0.45s ease; }
+@keyframes as-gate-lit {
+  0% { transform: scale(0.985); filter: brightness(1.6); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+.as-gate.st-pass.is-lit { box-shadow: 0 0 18px rgba(46, 204, 113, 0.28); }
+.as-gate.st-blocked.is-lit, .as-gate.st-danger.is-lit { box-shadow: 0 0 18px rgba(192, 57, 43, 0.35); }
+.as-verify-btn { margin-top: 10px; align-self: flex-start; }
+.as-verify-proof { margin-top: 10px; display: flex; flex-direction: column; gap: 4px; }
+.as-verify-line { font-size: 12.5px; font-weight: 700; letter-spacing: 0.02em; }
+.as-verify-line.ok { color: #2ecc71; }
+.as-verify-line.bad { color: #e74c3c; }
+.as-verify-sub { font-size: 11.5px; opacity: 0.7; line-height: 1.45; }

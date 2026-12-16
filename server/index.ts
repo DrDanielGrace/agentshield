@@ -18,7 +18,7 @@ import {
   type CopResult,
   type Intent,
 } from "./synthesizer.js";
-import { armKillSwitch, authorize, executeKillSwitch, protocolState, resetKillSwitch } from "./protocol.js";
+import { armKillSwitch, authorize, executeKillSwitch, protocolState, resetKillSwitch, verifyReceipt } from "./protocol.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -675,6 +675,19 @@ async function route(req: IncomingMessage, res: ServerResponse) {
       checkCreator: (handle) =>
         fetchJsonUpstream(`${UPSTREAMS.aevumCheckCreator}?handle=${encodeURIComponent(handle)}`),
     });
+    sendJson(res, r.status, r.body);
+    return;
+  }
+
+  if (pathname === "/api/openui/agentshield/protocol/verify-receipt" && method === "POST") {
+    let body: Record<string, unknown> = {};
+    try {
+      body = JSON.parse((await readBody(req)) || "{}");
+    } catch {
+      sendJson(res, 400, { ok: false, code: "INVALID_JSON", reason: "invalid json body" });
+      return;
+    }
+    const r = verifyReceipt(body);
     sendJson(res, r.status, r.body);
     return;
   }

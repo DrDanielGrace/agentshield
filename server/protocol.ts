@@ -316,18 +316,28 @@ export async function authorize(
 
   /* All gates passed — mint an HMAC-signed clearance certificate */
   const clearanceId = `clr_${randomBytes(8).toString("hex")}`;
-  const signature = sign(
-    JSON.stringify({
-      clearanceId,
-      mandateId,
-      handle,
-      amount,
-      caps: { perTx, daily, total },
-      requireCop: raw.requireCop === true,
-      requirePq: raw.requirePq === true,
-    }),
-  );
+  const clearancePayload = JSON.stringify({
+    clearanceId,
+    mandateId,
+    handle,
+    amount,
+    caps: { perTx, daily, total },
+    requireCop: raw.requireCop === true,
+    requirePq: raw.requirePq === true,
+  });
+  const signature = sign(clearancePayload);
   const entry = ledgerAppend("protocol.clearance", { clearanceId, mandateId, handle, amount });
+  issuedClearances.set(clearanceId, {
+    payload: clearancePayload,
+    signature,
+    ledgerHash: entry.hash,
+    ledgerIndex: entry.index,
+    gates: gates.map((g) => `${g.gate}. ${g.name}: ${g.result}`),
+  });
+  if (issuedClearances.size > 200) {
+    const first = issuedClearances.keys().next().value;
+    if (first) issuedClearances.delete(first);
+  }
   return {
     status: 200,
     body: {
@@ -343,6 +353,71 @@ export async function authorize(
         ledgerHash: entry.hash,
         ledgerIndex: entry.index,
       },
+    },
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Cryptographic receipt verification                                  */
+/* ------------------------------------------------------------------ */
+
+interface IssuedClearance {
+  payload: string;
+  signature: string;
+  ledgerHash: string;
+  ledgerIndex: number;
+  gates: string[];
+}
+
+const issuedClearances = new Map<string, IssuedClearance>();
+
+/* Recompute the hash chain across the retained ledger window: every link
+   must both recompute correctly AND point at its predecessor's hash. */
+export function verifyLedgerChain(): { chainValid: boolean; checked: number } {
+  for (let i = 0; i < ledger.length; i++) {
+    const e = ledger[i];
+    const recomputed = createHash("sha256")
+      .update(JSON.stringify({ index: e.index, at: e.at, type: e.type, detail: e.detail, prevHash: e.prevHash }))
+      .digest("hex");
+    if (recomputed !== e.hash) return { chainValid: false, checked: i };
+    if (i > 0 && e.prevHash !== ledger[i - 1].hash) return { chainValid: false, checked: i };
+  }
+  return { chainValid: true, checked: ledger.length };
+}
+
+/* Read-only verifier: a judge (or the workbench) submits the receipt triple
+   and the server — the only party holding the ephemeral key — cryptographically
+   confirms the HMAC, the ledger inclusion, and the chain integrity. */
+export function verifyReceipt(raw: Record<string, unknown>): ProtocolReply {
+  const clearanceId = String(raw.clearanceId ?? "");
+  const hmac = String(raw.hmac ?? "");
+  const ledgerHash = String(raw.ledgerHash ?? "");
+  if (!/^clr_[0-9a-f]{16}$/.test(clearanceId) || hmac.length === 0 || hmac.length > 128 || !/^[0-9a-f]{0,64}$/.test(ledgerHash)) {
+    return { status: 400, body: { ok: false, code: "INVALID_RECEIPT", reason: "malformed receipt triple" } };
+  }
+  const issued = issuedClearances.get(clearanceId);
+  const chain = verifyLedgerChain();
+  if (!issued) {
+    return {
+      status: 200,
+      body: { ok: true, valid: false, reason: "clearance id unknown to this server — forged or from a previous process", chainValid: chain.chainValid },
+    };
+  }
+  const a = Buffer.from(issued.signature);
+  const b = Buffer.from(hmac);
+  const hmacValid = a.length === b.length && timingSafeEqual(a, b);
+  const ledgerValid = issued.ledgerHash === ledgerHash;
+  return {
+    status: 200,
+    body: {
+      ok: true,
+      valid: hmacValid && ledgerValid,
+      hmacValid,
+      ledgerValid,
+      gateSummary: issued.gates,
+      chainValid: chain.chainValid,
+      ledgerIndex: issued.ledgerIndex,
+      reason: hmacValid && ledgerValid ? "HMAC-SHA256 verified · ledger inclusion confirmed" : "signature or ledger hash mismatch — tampered receipt",
     },
   };
 }

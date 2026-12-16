@@ -123,6 +123,66 @@ async function streamDeck(
   }
 }
 
+
+/* ------------------------------------------------------------------ */
+/* Burn The Chat — wall-of-text comparison + guided judge tour         */
+/* ------------------------------------------------------------------ */
+
+const WALL_OF_TEXT = [
+  "I can definitely help you think about agent payment security! It's important to note that when autonomous agents transact on-chain, there are many considerations you should keep in mind. Generally speaking, you may want to verify the agent's identity before sending payments. There are several approaches to this, and the right one depends on your specific use case, risk tolerance, and regulatory environment.",
+  "Regarding spending caps: it's usually a good idea to set limits on how much an agent can spend per transaction and per day. You could implement this yourself by writing custom smart contract logic, though of course that requires careful auditing. Please note that I can't actually verify any of this for you — I can only describe it in general terms. Also, be aware that smart contracts can have bugs, and past performance is not indicative of future results.",
+  "As for confirmation-of-payee, you might want to look into registry contracts that map handles to verified wallets. Homoglyph and look-alike attacks are a real concern in this space! I would recommend doing your own research. There are many resources available online. I should mention that I don't have access to live chain data in this conversation, so anything I tell you may be outdated or simply not applicable to your situation.",
+  "Finally, about kill-switches and revocation: a two-step armed-execution pattern with signed receipts is considered best practice by some practitioners, though others disagree. Implementing HMAC-signed single-use tokens, cool-down periods, and append-only hash-chained audit ledgers is left as an exercise for the reader. Remember: this is not financial, legal, or engineering advice. Is there anything else you'd like me to explain in more paragraphs?",
+];
+
+function WallOfTextCard({ prompt, onBurn }: { prompt: string; onBurn: () => void }) {
+  return (
+    <div className="as-wallcard">
+      <div className="as-wallcard-head">
+        <span className="as-wallcard-logo">◍ Typical AI Chatbot</span>
+        <span className="as-badge as-badge-danger">verbose · 0 verifiable facts</span>
+      </div>
+      <div className="as-wallcard-user mono">{prompt || "How do I secure agent payments?"}</div>
+      {WALL_OF_TEXT.map((para, i) => (
+        <p key={i} className="as-wallcard-para">{para}</p>
+      ))}
+      <div className="as-wallcard-sugg">
+        {["Tell me more", "Summarize that", "Write it as a poem", "Regenerate"].map((x) => (
+          <button key={x} className="as-wallcard-chip" disabled>{x}</button>
+        ))}
+      </div>
+      <button className="as-burn-cta" onClick={onBurn}>
+        🔥 Burn This Wall of Text → Stream Live UI
+      </button>
+      <p className="as-note">Same prompt. Zero paragraphs. Live on-chain proofs, interactive gates, real receipts — in OpenUI Lang.</p>
+    </div>
+  );
+}
+
+const TOUR_STEPS: { caption: string; scenario: string; prompt: string }[] = [
+  {
+    caption: "Step 1/4 · Live Audit & Burn-The-Chat — CIS-8004 identity, x402 receipts, hash-chained EU AI Act audit trail",
+    scenario: "audit",
+    prompt: "Audit agent #1851 — show the full identity verification, live verdict and EU AI Act audit chain",
+  },
+  {
+    caption: "Step 2/4 · 4-Gate Protocol & Spoof Block — authorize, then attempt a bypass and watch the server ignore rogue flags with a signed 403",
+    scenario: "protocol",
+    prompt: "Open the 4-gate transaction protocol — authorize a payment through identity, CoP, caps and kill-switch gates",
+  },
+  {
+    caption: "Step 3/4 · Reactive Cap Firewall — drag the mandate sliders; exposure math re-renders at 60fps with zero LLM calls",
+    scenario: "mandate",
+    prompt: "Open the mandate firewall — interactive spending caps with Confirmation-of-Payee and post-quantum WOTS co-signing",
+  },
+  {
+    caption: "Step 4/4 · 6 Live On-Chain Attack Proofs — real eth_call reverts against the deployed QDay Aevum contracts",
+    scenario: "attack",
+    prompt: "Open the live attack lab — run all six real on-chain defense proofs on QDay Aevum",
+  },
+];
+
+
 /* ------------------------------------------------------------------ */
 /* Shell icons (stroke SVGs, same set as cg-shell.js)                  */
 /* ------------------------------------------------------------------ */
@@ -392,6 +452,11 @@ export default function App() {
   const [errors, setErrors] = useState<OpenUIError[]>([]);
   const [toast, setToast] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const rootJsonLenRef = useRef(0);
+  const lastStreamBodyRef = useRef<Record<string, unknown>>({});
+  const lastChipRef = useRef<string | undefined>(undefined);
+  const [compare, setCompare] = useState<"openui" | "chat">("openui");
+  const [tourStep, setTourStep] = useState<number | null>(null);
   const attackResultsRef = useRef<Record<string, AttackRunItem>>({});
   const telemetryRef = useRef<Telemetry | null>(null);
   telemetryRef.current = telemetry;
@@ -416,6 +481,8 @@ export default function App() {
       const ac = new AbortController();
       abortRef.current = ac;
       setIsStreaming(true);
+      lastStreamBodyRef.current = body;
+      lastChipRef.current = chip;
       if (chip !== undefined) setActiveChip(chip);
       setResponse(null);
       setParseStats({ statements: 0, errors: 0, unresolved: 0 });
@@ -452,6 +519,24 @@ export default function App() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const startTour = () => {
+    setCompare("openui");
+    setTourStep(0);
+    const st = TOUR_STEPS[0];
+    void runStream({ prompt: st.prompt, scenario: st.scenario }, st.scenario);
+  };
+  const advanceTour = () => {
+    if (tourStep === null) return;
+    const next = tourStep + 1;
+    if (next >= TOUR_STEPS.length) {
+      setTourStep(null);
+      return;
+    }
+    setTourStep(next);
+    const st = TOUR_STEPS[next];
+    void runStream({ prompt: st.prompt, scenario: st.scenario }, st.scenario);
+  };
 
   const submitPrompt = () => {
     const p = prompt.trim();
@@ -562,12 +647,26 @@ export default function App() {
       errors: result.meta.errors.length,
       unresolved: result.meta.unresolved.length,
     });
+    if (result.root) {
+      try {
+        rootJsonLenRef.current = JSON.stringify(result.root).length;
+      } catch {
+        /* keep previous measurement */
+      }
+    }
   }, []);
 
   const onError = useCallback((errs: OpenUIError[]) => setErrors(errs), []);
 
   const tel = telemetry;
-  const savings = response ? Math.max(0, Math.round((1 - response.length / (response.length * 1.85 + 160)) * 100)) : 0;
+  /* REAL token savings: tokens ≈ bytes/4. Compares the actual streamed OpenUI
+     Lang program against the serialized JSON element tree it parses into —
+     the exact payload a JSON-protocol UI framework would have to ship. */
+  const ouiTokens = response ? response.length / 4 : 0;
+  const jsonTokens = rootJsonLenRef.current / 4;
+  const savings = response && rootJsonLenRef.current > 0
+    ? Math.max(0, Math.round((1 - ouiTokens / jsonTokens) * 100))
+    : 0;
 
   return (
     <Shell>
@@ -588,9 +687,24 @@ export default function App() {
               <span className="cg-dot" />Jury {tel?.jury?.status === "ok" ? "OK" : "…"}
             </span>
             <span className="cg-pill is-gold">{mode}</span>
+            {savings > 0 ? (
+              <span className="cg-pill is-ok as-savings-pill" title="Real measurement: streamed OpenUI Lang tokens vs the JSON element tree it parses into (tokens ≈ bytes/4)">
+                ~{savings}% fewer tokens vs JSON
+              </span>
+            ) : null}
             <button className="cg-btn cg-btn-ghost cg-btn-sm" onClick={() => setInspectorOpen(true)}>
               {"<>"} OpenUI Lang
               <span className="as-insp-badge mono">{parseStats.statements}·{parseStats.errors}err</span>
+            </button>
+            <button
+              className={`cg-btn cg-btn-sm as-compare-toggle${compare === "chat" ? " is-burning" : ""}`}
+              onClick={() => setCompare(compare === "openui" ? "chat" : "openui")}
+              title="Toggle the wall-of-text comparison"
+            >
+              {compare === "openui" ? "Compare: Normal Chat" : "🔥 Burn The Chat"}
+            </button>
+            <button className="as-btn as-btn-gold as-btn-sm" onClick={startTour} disabled={isStreaming}>
+              ▶ 30s Judge Tour
             </button>
           </div>
         </div>
@@ -644,7 +758,15 @@ export default function App() {
               streaming openui-lang · {parseStats.statements} statements · {parseStats.unresolved} pending refs
             </div>
           ) : null}
-          {response === null && !isStreaming ? (
+          {compare === "chat" ? (
+            <WallOfTextCard
+              prompt={String(lastStreamBodyRef.current.prompt ?? prompt)}
+              onBurn={() => {
+                setCompare("openui");
+                void runStream(lastStreamBodyRef.current, lastChipRef.current);
+              }}
+            />
+          ) : response === null && !isStreaming ? (
             <div className="as-stage-empty">Composing the first deck…</div>
           ) : (
             <Renderer
@@ -694,6 +816,15 @@ export default function App() {
         </div>
       </aside>
 
+      {tourStep !== null ? (
+        <div className="as-tourpill">
+          <span className="as-tourpill-caption">{TOUR_STEPS[tourStep].caption}</span>
+          <button className="as-btn as-btn-accent as-btn-sm" onClick={advanceTour}>
+            {tourStep === TOUR_STEPS.length - 1 ? "Done" : "Next →"}
+          </button>
+          <button className="as-btn as-btn-ghost as-btn-sm" onClick={() => setTourStep(null)}>Skip</button>
+        </div>
+      ) : null}
       {toast ? <div className="as-toast">{toast}</div> : null}
     </Shell>
   );
