@@ -64,8 +64,9 @@
     display:block;background:var(--inset,#090C13);border:1px solid var(--border);
     border-radius:12px;padding:14px 16px;
     font-family:"JetBrains Mono",monospace;font-size:12px;line-height:1.65;color:var(--text-secondary);
-    white-space:pre;margin:0 0 14px;
+    white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 14px;
   }
+  pre.gd-code,.gd-pre{white-space:pre;overflow-x:auto}
   .gd-code:last-child{margin-bottom:0}
   .gd-grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-block-start:18px}
   @media (max-width:980px){.gd-grid2{grid-template-columns:1fr}}
@@ -76,6 +77,79 @@
   .gd-lightbox.is-open{display:grid}
   .gd-lightbox img{max-width:min(1200px,94vw);max-height:88vh;border-radius:14px;border:1px solid var(--border-strong)}
   .t-k{color:var(--accent)} .t-s{color:var(--ok)} .t-c{color:var(--text-muted)} .t-v{color:var(--gold)} .t-n{color:var(--warn)}
+
+  /* ---------- overflow hardening: nothing may exceed the viewport ---------- */
+  .gd-duo>*,.gd-grid2>*,.gd-panel,.gd-card,.cg-canvas,.cg-main{min-width:0;max-width:100%;box-sizing:border-box}
+  pre,code{max-width:100%;box-sizing:border-box}
+  .gd-grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-block-start:18px}
+  .gd-grid2>*{min-width:0}
+  /* ---------- big stat tiles ---------- */
+  .gd-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-block-start:18px}
+  .gd-stat{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 16px;min-width:0}
+  .gd-stat b{display:block;font-family:"JetBrains Mono",monospace;font-size:24px;font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums}
+  .gd-stat span{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--text-muted)}
+  /* ---------- copy pill ---------- */
+  .gd-copy{
+    display:inline-flex;align-items:center;gap:8px;cursor:pointer;border:1px solid var(--border-strong);
+    background:var(--inset,#090C13);border-radius:999px;padding:9px 16px;color:var(--text);
+    font-family:"JetBrains Mono",monospace;font-size:12.5px;transition:border-color .15s,transform .15s;
+    max-width:100%;box-sizing:border-box;
+  }
+  .gd-copy:hover{border-color:var(--accent);transform:translateY(-1px)}
+  /* ---------- mini planet studio playground ---------- */
+  .gd-play{
+    margin-block-start:18px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:0;
+    border:1px solid var(--border);border-radius:20px;overflow:hidden;background:var(--surface);
+    box-shadow:var(--shadow-card);
+  }
+  .gd-play>*{min-width:0;box-sizing:border-box}
+  @media (max-width:900px){.gd-play{grid-template-columns:1fr}}
+  .gd-stage{position:relative;min-height:380px;background:#04060D}
+  .gd-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  .gd-holo{
+    position:absolute;top:14px;right:14px;width:min(210px,44%);border-radius:12px;padding:10px 12px;
+    font-family:"JetBrains Mono",monospace;font-size:10.5px;line-height:1.6;pointer-events:none;
+    border:1px solid rgba(147,173,255,.55);background:rgba(9,13,26,.78);color:#BFD0FF;
+    box-shadow:0 0 22px rgba(83,125,255,.35),inset 0 0 18px rgba(83,125,255,.12);
+    backdrop-filter:blur(3px);transition:border-color .3s,color .3s,background .3s;
+  }
+  .gd-holo.paper{border-color:rgba(151,106,31,.6);background:rgba(255,250,238,.86);color:#5B4636;box-shadow:0 0 22px rgba(190,150,60,.3)}
+  .gd-holo.emerald{border-color:rgba(52,211,153,.55);background:rgba(4,20,14,.8);color:#9FF0CD;box-shadow:0 0 22px rgba(52,211,153,.3)}
+  .gd-holo .hh{font-weight:600;letter-spacing:.08em;font-size:9.5px;opacity:.75;margin-block-end:4px}
+  .gd-holo .hv{color:var(--gold,#FFD466);font-weight:600}
+  .gd-holo.paper .hv{color:#976A1F}
+  .gd-holo.emerald .hv{color:#FFD466}
+  .gd-controls{padding:16px 18px;display:flex;flex-direction:column;gap:12px;border-inline-start:1px solid var(--border)}
+  @media (max-width:900px){.gd-controls{border-inline-start:none;border-block-start:1px solid var(--border)}}
+  .gd-ctl-label{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted)}
+  .gd-themes{display:flex;gap:8px;flex-wrap:wrap}
+  .gd-theme-pill{
+    cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--text);
+    border-radius:999px;padding:6px 13px;font-size:12px;font-weight:600;transition:all .15s;
+  }
+  .gd-theme-pill.on{border-color:var(--accent);background:rgba(83,125,255,.14);color:var(--accent)}
+  .gd-slider-row{display:flex;align-items:center;gap:10px}
+  .gd-slider-row label{font-family:"JetBrains Mono",monospace;font-size:11px;width:98px;flex-shrink:0;color:var(--text-secondary)}
+  .gd-slider-row input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:22px}
+  .gd-slider-row output{font-family:"JetBrains Mono",monospace;font-size:11px;width:44px;text-align:right;color:var(--gold);font-variant-numeric:tabular-nums}
+  .gd-pads{display:flex;gap:8px;flex-wrap:wrap}
+  .gd-pad{
+    cursor:pointer;border:none;border-radius:12px;padding:11px 14px;font-size:12.5px;font-weight:700;
+    color:#fff;flex:1;min-width:96px;transition:transform .12s,box-shadow .12s;box-shadow:0 2px 0 rgba(0,0,0,.35);
+  }
+  .gd-pad:active{transform:translateY(2px);box-shadow:0 0 0 rgba(0,0,0,.35)}
+  .gd-pad.alert{background:linear-gradient(160deg,#B3302A,#7E1F1B)}
+  .gd-pad.alert.on{box-shadow:0 0 18px rgba(230,60,50,.65);outline:2px solid rgba(230,60,50,.7)}
+  .gd-pad.party{background:linear-gradient(160deg,#8A5AD0,#5B34A3)}
+  .gd-pad.replay{background:linear-gradient(160deg,#3557B7,#22397E)}
+  .gd-stream{
+    background:var(--inset,#090C13);border:1px solid var(--border);border-radius:12px;
+    padding:10px 12px;font-family:"JetBrains Mono",monospace;font-size:10.5px;line-height:1.65;
+    color:var(--text-secondary);white-space:pre;overflow-x:auto;min-height:98px;max-height:150px;overflow-y:auto;
+    max-width:100%;box-sizing:border-box;
+  }
+  .gd-stream .cursor{display:inline-block;width:7px;height:12px;background:var(--accent);vertical-align:-2px;animation:gd-blink 1s steps(2) infinite}
+  @keyframes gd-blink{50%{opacity:0}}
 </style>
 </head>
 <body>
@@ -89,7 +163,7 @@
       <div>
         <div class="cg-eyebrow">Renderer Track · $3,799 Mac Studio M5 Max</div>
         <h1 class="cg-title">openui-godot</h1>
-        <p class="cg-sub">A 100% pure GDScript OpenUI Lang 1.0 engine + native Godot 4 renderer. Streaming AI-generated UI straight into real Control nodes and a diegetic in-world 3D holoscreen — zero Node, zero Python, zero WebView, zero bridge.</p>
+        <p class="cg-sub">Pure GDScript OpenUI Lang 1.0 — streaming AI UI into real Godot 4 controls and a live in-world 3D holoscreen. Zero bridge.</p>
         <div class="gd-pills">
           <span class="cg-pill is-ok"><span class="cg-dot"></span>Live</span>
           <span class="cg-pill">76/76 Spec (64 L1 + 12 L2)</span>
@@ -106,74 +180,96 @@
       </div>
     </div>
 
-    <div class="gd-hero-grid">
-      <figure class="gd-feature" data-cap="3D Planet Studio — live OpenUI Lang source on the left, shader planet + camera-facing holoscreen in center, plain-English control cards on the right">
-        <img src="/openui/assets/godot/1_planet_midnight.png" alt="3D Planet Studio in Midnight Flight Deck theme — procedural shader planet, golden orbital ring, glowing in-world holoscreen, and live OpenUI Lang inspector" loading="eager">
-        <figcaption>▲ 1_planet_midnight.png — 3D Planet Studio · procedural shader planet + diegetic holoscreen + live OpenUI Lang · real Metal render</figcaption>
-      </figure>
-      <div class="gd-panel">
-        <h3>Why it's a renderer-track win</h3>
-        <p>The official OpenUI Lang 1.0 spec runs on pure GDScript — lexer, streaming parser, ECMA-262 evaluator, reactive runtime — verified against the real conformance fixtures, then rendered as native Godot Controls on two surfaces at once.</p>
-        <code class="gd-code"><span class="t-k">const</span> Renderer = <span class="t-v">preload</span>(<span class="t-s">"res://addons/openui/ui/openui_renderer.gd"</span>)
-
-<span class="t-k">var</span> r = Renderer.<span class="t-v">new</span>(lib)
-add_child(r)
-r.world_command.connect(_on_world_command)
-r.state_changed.connect(_on_state_changed)
-r.<span class="t-v">push_chunk</span>(delta)  <span class="t-c"># or render_program(text)</span></code>
-        <code class="gd-code"><span class="t-c"># real conformance, run it yourself:</span>
-./run-demo.sh --headless --script res://tests/run_conformance.gd           <span class="t-c"># 64/64</span>
-./run-demo.sh --headless --script res://tests/run_interactions.gd          <span class="t-c"># 12/12</span>
-./run-demo.sh --headless --script res://tests/run_functions.gd             <span class="t-c"># 101/101</span>
-./run-demo.sh --headless --script res://tests/run_streaming_placeholders.gd <span class="t-c"># 7/7</span>
-./run-demo.sh --headless --script res://tests/run_ui_smoke.gd              <span class="t-c"># 30/30</span>
-node tools/stream_equality.mjs  <span class="t-c"># 1,424 prefixes · 100% final-state equality (20/20) · 98.0% mid-stream parity</span></code>
+    <!-- Interactive Mini Planet Studio — vanilla canvas, zero deps -->
+    <div class="gd-play" id="gdPlay">
+      <div class="gd-stage">
+        <canvas id="gdCanvas"></canvas>
+        <div class="gd-holo" id="gdHolo">
+          <div class="hh">ORBITAL STATION · LIVE</div>
+          <div>sun <span class="hv" id="holoSun">35°</span> · sky <span class="hv" id="holoSky">sunset</span></div>
+          <div>reactor <span class="hv" id="holoPwr">35%</span></div>
+          <div>alert <span class="hv" id="holoAlert">normal</span></div>
+        </div>
+      </div>
+      <div class="gd-controls">
+        <div>
+          <div class="gd-ctl-label" style="margin-block-end:7px">Theme — instant hot-swap</div>
+          <div class="gd-themes">
+            <button class="gd-theme-pill on" data-theme="midnight">◐ Midnight</button>
+            <button class="gd-theme-pill" data-theme="paper">☀ Paper</button>
+            <button class="gd-theme-pill" data-theme="emerald">◆ Emerald</button>
+          </div>
+        </div>
+        <div>
+          <div class="gd-ctl-label" style="margin-block-end:7px">Sky &amp; lighting</div>
+          <div class="gd-slider-row">
+            <label>Sun angle</label>
+            <input type="range" id="gdSun" min="-20" max="90" value="35" step="1">
+            <output id="gdSunOut">35°</output>
+          </div>
+          <div class="gd-slider-row">
+            <label>Reactor power</label>
+            <input type="range" id="gdPwr" min="0" max="100" value="35" step="1">
+            <output id="gdPwrOut">35%</output>
+          </div>
+        </div>
+        <div class="gd-pads">
+          <button class="gd-pad alert" id="gdAlert">🚨 Red Alert</button>
+          <button class="gd-pad party" id="gdParty">🎉 Celebrate</button>
+          <button class="gd-pad replay" id="gdReplay">▶ Replay Stream</button>
+        </div>
+        <div>
+          <div class="gd-ctl-label" style="margin-block-end:6px">OpenUI Lang 1.0 — live</div>
+          <div class="gd-stream" id="gdStream"></div>
+        </div>
       </div>
     </div>
 
-    <div class="gd-duo" style="margin-block-start:18px">
-      <figure class="gd-card" data-cap="Warm Archival Paper theme — hot-swapped live across 2D HUD and 3D holoscreen, reactive $state fully preserved">
-        <img src="/openui/assets/godot/2_planet_paper.png" alt="3D Planet Studio hot-swapped into Warm Archival Paper theme with all slider and toggle state preserved" loading="lazy">
-        <figcaption>2_planet_paper.png — 1 of 3 hot-swap themes (Midnight / Paper / Emerald) · $state survives theme switch</figcaption>
-      </figure>
-      <figure class="gd-card" data-cap="Live Vector Charts & SVG — native _draw() SVG primitives, ScatterChart, interactive Flashcard and deterministic Celebration">
-        <img src="/openui/assets/godot/3_charts_svg.png" alt="Vector and Fun tab showing native SVG primitives, a scatter chart, a flip flashcard and a confetti celebration button" loading="lazy">
-        <figcaption>3_charts_svg.png — native SVG primitives (Path M/L/H/V/C/Q/Z) + ScatterChart + Flashcard + Celebration</figcaption>
-      </figure>
-    </div>
-    <div class="gd-duo" style="margin-block-start:18px">
-      <figure class="gd-card" data-cap="RPG Merchant HUD — reactive credits, live inventory math, native RadarChart">
-        <img src="/openui/assets/godot/4_shop_hud.png" alt="Game Shop HUD preset with reactive credits, inventory table, radar stat chart and live streaming source" loading="lazy">
-        <figcaption>4_shop_hud.png — RPG Merchant HUD · reactive $credits re-render at 60fps with zero LLM calls</figcaption>
-      </figure>
-      <div class="gd-panel">
-        <h3>Proofs judges can verify</h3>
-        <p><b>Stream equality vs <span style="font-family:'JetBrains Mono',monospace;font-size:12px">@openuidev/lang-core</span> 1.3.0:</b> 1,424 streamed prefixes across 20 programs — <b>100% final-state equality (20/20)</b>, 98.0% mid-stream exact parity. Methodology in <span style="font-family:'JetBrains Mono',monospace;font-size:12px">docs/STREAM_EQUALITY.md</span>.</p>
-        <p><b>Real benchmark (M-series Mac, Godot 4.8):</b> 200-statement program — parse <b>p50 11.0 ms</b> / p95 23.2 ms per push · evaluate <b>p50 0.22 ms</b> · render reconcile 34.7 ms. Full table in <span style="font-family:'JetBrains Mono',monospace;font-size:12px">docs/BENCH.md</span>.</p>
-        <p><b>Coverage:</b> 95 native Godot 4 components (no stub-only boxes) + 73 built-in functions — machine-generated matrix in <span style="font-family:'JetBrains Mono',monospace;font-size:12px">docs/COVERAGE.md</span>. CI runs all 5 suites on every push via Godot 4 headless Linux.</p>
-      </div>
+    <!-- big stat tiles -->
+    <div class="gd-stats">
+      <div class="gd-stat"><b>95</b><span>Native Controls</span></div>
+      <div class="gd-stat"><b>76/76</b><span>Spec Conformance</span></div>
+      <div class="gd-stat"><b>73</b><span>Builtins · 101/101</span></div>
+      <div class="gd-stat"><b>0.22ms</b><span>Eval p50</span></div>
+      <div class="gd-stat"><b>100%</b><span>Stream Parity</span></div>
+      <div class="gd-stat"><b>0</b><span>Bridge</span></div>
     </div>
 
+    <!-- retina gallery -->
+    <div class="gd-hero-grid" style="margin-block-start:18px">
+      <figure class="gd-feature" data-cap="3D Planet Studio — Midnight Flight Deck">
+        <img src="/openui/assets/godot/1_planet_midnight.png" alt="3D Planet Studio in Midnight Flight Deck theme — procedural shader planet, golden orbital ring, glowing in-world holoscreen" loading="eager">
+        <figcaption>1_planet_midnight.png — real Metal render</figcaption>
+      </figure>
+      <figure class="gd-feature" data-cap="Warm Archival Paper — hot-swapped live, state preserved">
+        <img src="/openui/assets/godot/2_planet_paper.png" alt="3D Planet Studio hot-swapped into Warm Archival Paper theme" loading="lazy">
+        <figcaption>2_planet_paper.png — theme hot-swap, $state intact</figcaption>
+      </figure>
+    </div>
+    <div class="gd-duo" style="margin-block-start:18px">
+      <figure class="gd-card" data-cap="Native SVG primitives + ScatterChart + Flashcard + Celebration">
+        <img src="/openui/assets/godot/3_charts_svg.png" alt="Vector and Fun tab with native SVG primitives, scatter chart, flashcard, confetti" loading="lazy">
+        <figcaption>3_charts_svg.png — native SVG + Scatter + Flashcard</figcaption>
+      </figure>
+      <figure class="gd-card" data-cap="RPG Merchant HUD — reactive credits at 60fps">
+        <img src="/openui/assets/godot/4_shop_hud.png" alt="Game Shop HUD preset with reactive credits and radar stat chart" loading="lazy">
+        <figcaption>4_shop_hud.png — reactive $credits · 60fps</figcaption>
+      </figure>
+    </div>
+
+    <!-- copy-paste quickstart -->
     <div class="gd-grid2">
       <div class="gd-panel">
-        <h3>Quickstart</h3>
-        <p>One repo, one scene, zero dependencies beyond Godot 4.8-stable.</p>
+        <h3>Run it — one command</h3>
+        <p style="margin-block-end:12px"><button class="gd-copy" id="gdCopyCmd">⧉ Copy <b>&nbsp;./run-demo.sh</b></button></p>
         <code class="gd-code"><span class="t-v">git clone</span> https://github.com/DrDanielGrace/openui-godot
-<span class="t-v">cd</span> openui-godot
-./run-demo.sh   <span class="t-c"># finds /Applications/Godot.app or godot in PATH</span></code>
-        <p>Optional live gateway — drop a key in <b>.env</b> (<span style="font-family:'JetBrains Mono',monospace;font-size:12px">THESYS_API_KEY / NEBIUS_API_KEY / OPENAI_API_KEY / OLLAMA_URL</span>) and preset 4 streams from a real model over a pure-GDScript HTTPClient SSE client.</p>
+<span class="t-v">cd</span> openui-godot &amp;&amp; ./run-demo.sh</code>
       </div>
       <div class="gd-panel">
-        <h3>What's inside</h3>
-        <p>Four streaming presets: <b>3D Planet Studio</b> (sliders drive sun elevation, reactor power, orbital alert states on a shader planet), <b>Game Shop HUD</b> (reactive $credits, RadarChart), <b>Live Vector Charts</b> (all vector charts + SVG primitives + ScatterChart + Flashcard + Celebration), and <b>AI Prompt</b>. Three themes — Midnight Flight Deck, Warm Archival Paper, Tactical Emerald — hot-swap across the 2D HUD and 3D holoscreen without losing state.</p>
-        <code class="gd-code"><span class="t-c">// OpenUI Lang 1.0 — streamed into the 3D world</span>
-$thruster_power = <span class="t-n">35</span>
-root = Stack([
-  Card(<span class="t-s">"HANGAR WORLD DIRECTOR"</span>, [
-    Slider(<span class="t-s">"Thruster Power"</span>, <span class="t-n">0</span>, <span class="t-n">100</span>, <span class="t-n">1</span>, $thruster_power),
-    Button(<span class="t-s">"Red Alert"</span>, @<span class="t-v">SetAlertMode</span>(<span class="t-s">"red"</span>), <span class="t-s">"danger"</span>)
-  ])
-])</code>
+        <h3>Verify it yourself</h3>
+        <code class="gd-code">./run-demo.sh --headless --script res://tests/run_conformance.gd  <span class="t-c"># 64/64</span>
+./run-demo.sh --headless --script res://tests/run_functions.gd    <span class="t-c"># 101/101</span>
+node tools/stream_equality.mjs <span class="t-c"># 1,424 prefixes · 100% final-state</span></code>
       </div>
     </div>
 
@@ -188,6 +284,302 @@ root = Stack([
 <div class="gd-lightbox" id="gdLightbox" role="dialog" aria-modal="true">
   <img id="gdLightboxImg" alt="Full-size Godot 4.8 render">
 </div>
+
+<script>
+(function(){
+"use strict";
+/* ---------- Mini Planet Studio — vanilla canvas playground ---------- */
+var canvas=document.getElementById("gdCanvas");
+if(!canvas)return;
+var ctx=canvas.getContext("2d");
+var state={sun:35,pwr:35,alert:false,theme:"midnight"};
+var confetti=[],stars=[],t0=performance.now();
+for(var i=0;i<140;i++)stars.push({x:Math.random(),y:Math.random(),r:Math.random()*1.3+0.3,tw:Math.random()*6.28});
+
+/* deterministic continent blobs (lat/lon/size) */
+var blobs=[];
+var seed=7;
+function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647;}
+for(var b=0;b<9;b++)blobs.push({la:rnd()*120-60,lo:rnd()*360,sz:rnd()*22+10,seed:rnd()});
+
+var themes={
+  midnight:{ocean0:"#1B3A6B",ocean1:"#0A1430",land:"#2E5D43",rim:"rgba(94,234,212,0.85)",ring:"#FFD466",panelBg:"#04060D"},
+  paper:{ocean0:"#7FA8C9",ocean1:"#C9D9E4",land:"#7C9A6D",rim:"rgba(230,240,250,0.9)",ring:"#B88A2A",panelBg:"#E9E2D2"},
+  emerald:{ocean0:"#0E3527",ocean1:"#03140D",land:"#1F6B4A",rim:"rgba(52,211,153,0.9)",ring:"#FFD466",panelBg:"#020B07"}
+};
+
+function skyColors(sunDeg){
+  /* night -> sunset -> day driven by sun elevation */
+  if(sunDeg<0)return{top:"#05070F",mid:"#0A0F22",label:"night"};
+  if(sunDeg<25){var f=sunDeg/25;return{top:mixc("#0A0F22","#2A1A3E",f),mid:mixc("#1A1030","#C96A1E",f*0.9),label:"sunset"};}
+  var f2=Math.min(1,(sunDeg-25)/40);
+  return{top:mixc("#2A1A3E","#3E6FB4",f2),mid:mixc("#C96A1E","#87AEDE",f2),label:sunDeg<40?"golden hour":"day"};
+}
+function mixc(a,b,f){
+  var pa=hx(a),pb=hx(b);
+  return "rgb("+Math.round(pa[0]+(pb[0]-pa[0])*f)+","+Math.round(pa[1]+(pb[1]-pa[1])*f)+","+Math.round(pa[2]+(pb[2]-pa[2])*f)+")";
+}
+function hx(c){return[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)];}
+
+function draw(now){
+  var dt=Math.min(50,now-t0)/1000;t0=now;
+  var dpr=Math.min(2,window.devicePixelRatio||1);
+  var w=canvas.clientWidth,h=canvas.clientHeight;
+  if(w===0){requestAnimationFrame(draw);return;}
+  if(canvas.width!==Math.round(w*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  var t=now/1000;
+  var cx=w*0.42,cy=h*0.55,R=Math.min(w,h)*0.26;
+  var sky=skyColors(state.sun);
+  var th=themes[state.theme]||themes.midnight;
+  var alertPulse=state.alert?(Math.sin(t*7)+1)/2:0;
+
+  /* sky */
+  var g=ctx.createLinearGradient(0,0,0,h);
+  g.addColorStop(0,sky.top);g.addColorStop(1,sky.mid);
+  ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+
+  /* stars — fade out in daylight */
+  var starA=state.sun<10?1:Math.max(0,1-(state.sun-10)/25);
+  if(starA>0.02){
+    for(var si=0;si<stars.length;si++){
+      var st=stars[si];
+      var tw=0.55+0.45*Math.sin(t*2+st.tw);
+      ctx.globalAlpha=starA*tw*(state.theme==="paper"?0.35:1);
+      ctx.fillStyle="#DFE8FF";
+      ctx.beginPath();ctx.arc(st.x*w,st.y*h,st.r,0,6.283);ctx.fill();
+    }
+    ctx.globalAlpha=1;
+  }
+
+  /* red alert wash */
+  if(state.alert){
+    ctx.fillStyle="rgba(210,30,30,"+(0.05+alertPulse*0.08)+")";
+    ctx.fillRect(0,0,w,h);
+  }
+
+  ctx.save();
+  ctx.translate(cx,cy);
+
+  /* planet sphere — lit limb on the sun side */
+  var sunX=Math.cos((state.sun-90)*Math.PI/180),sunY=-Math.sin((state.sun+90)*Math.PI/180)*0.4-0.55;
+  var pg=ctx.createRadialGradient(-R*0.35*sunX*2,R*sunY,R*0.15,0,0,R*1.05);
+  pg.addColorStop(0,th.ocean0);pg.addColorStop(1,th.ocean1);
+  ctx.fillStyle=pg;
+  ctx.beginPath();ctx.arc(0,0,R,0,6.283);ctx.fill();
+
+  /* rotating continents — simple orthographic projection of blobs */
+  ctx.save();
+  ctx.beginPath();ctx.arc(0,0,R,0,6.283);ctx.clip();
+  var rot=t*0.05;
+  for(var bi=0;bi<blobs.length;bi++){
+    var bl=blobs[bi];
+    var la=bl.la*Math.PI/180,lo=bl.lo*Math.PI/180+rot;
+    var x3=Math.cos(la)*Math.sin(lo),z3=Math.cos(la)*Math.cos(lo),y3=Math.sin(la);
+    if(z3<-0.15)continue;
+    var px=x3*R,py=-y3*R*0.92;
+    var sz=bl.sz/90*R*(0.75+0.25*z3);
+    ctx.globalAlpha=0.5+0.5*Math.max(0,z3);
+    ctx.fillStyle=th.land;
+    ctx.beginPath();
+    ctx.ellipse(px,py,sz,sz*0.62,bl.seed*3,0,6.283);
+    ctx.fill();
+  }
+  /* night-side shading by sun angle */
+  var shade=ctx.createLinearGradient(-R,0,R,0);
+  var nightAmt=state.sun<20?(20-state.sun)/40+0.25:0.12;
+  shade.addColorStop(0,"rgba(0,0,10,0)");
+  shade.addColorStop(0.55,"rgba(0,0,10,"+(nightAmt*0.4)+")");
+  shade.addColorStop(1,"rgba(0,0,10,"+nightAmt+")");
+  ctx.fillStyle=shade;
+  ctx.fillRect(-R,-R,R*2,R*2);
+  ctx.restore();
+  ctx.globalAlpha=1;
+
+  /* atmosphere rim glow */
+  ctx.strokeStyle=th.rim;
+  ctx.globalAlpha=0.55;
+  ctx.lineWidth=2.2;
+  ctx.beginPath();ctx.arc(0,0,R+1.5,0,6.283);ctx.stroke();
+  ctx.globalAlpha=0.16;
+  ctx.lineWidth=8;
+  ctx.beginPath();ctx.arc(0,0,R+6,0,6.283);ctx.stroke();
+  ctx.globalAlpha=1;
+
+  /* golden orbital ring — tilted ellipse, back half then front half */
+  var ringR=R*1.55,squash=0.32,tiltA=-0.35;
+  function ringArc(a0,a1,alpha,lw){
+    ctx.strokeStyle=state.alert?"rgba(255,80,70,"+alpha+")":hexA(th.ring,alpha);
+    ctx.lineWidth=lw;
+    ctx.beginPath();
+    for(var a=a0;a<=a1;a+=0.06){
+      var rx=Math.cos(a)*ringR,ry=Math.sin(a)*ringR*squash;
+      var fx=rx*Math.cos(tiltA)-ry*Math.sin(tiltA),fy=rx*Math.sin(tiltA)+ry*Math.cos(tiltA);
+      if(a===a0)ctx.moveTo(fx,fy);else ctx.lineTo(fx,fy);
+    }
+    ctx.stroke();
+  }
+  ringArc(Math.PI,Math.PI*2,0.35,2.5);
+  ctx.restore();
+
+  /* satellite orbiting the ring plane + thruster particles */
+  var satA=t*0.45;
+  var srx=Math.cos(satA)*ringR,sry=Math.sin(satA)*ringR*squash;
+  var sfx=srx*Math.cos(tiltA)-sry*Math.sin(tiltA),sfy=srx*Math.sin(tiltA)+sry*Math.cos(tiltA);
+  var satX=cx+sfx,satY=cy+sfy;
+  var behind=Math.sin(satA)>0;
+  var pw=state.pwr/100;
+
+  /* thruster trail */
+  var trailLen=8+pw*70;
+  var tg=ctx.createLinearGradient(satX,satY,satX-trailLen,satY+trailLen*0.25);
+  tg.addColorStop(0,"rgba(140,180,255,"+(0.25+pw*0.65)+")");
+  tg.addColorStop(1,"rgba(140,180,255,0)");
+  ctx.strokeStyle=tg;
+  ctx.lineWidth=2+pw*5;
+  ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(satX,satY);ctx.lineTo(satX-trailLen,satY+trailLen*0.25);ctx.stroke();
+  /* plasma sparkles */
+  if(pw>0.05){
+    for(var sp=0;sp<Math.floor(pw*7);sp++){
+      var tt=((t*2+sp*0.37)%1);
+      ctx.globalAlpha=(1-tt)*0.8;
+      ctx.fillStyle="#BFD8FF";
+      ctx.beginPath();
+      ctx.arc(satX-trailLen*tt+(Math.sin(sp*9+t*13)*3),satY+trailLen*0.25*tt+(Math.cos(sp*7+t*11)*3),1.3,0,6.283);
+      ctx.fill();
+    }
+    ctx.globalAlpha=1;
+  }
+
+  /* satellite body */
+  ctx.save();
+  ctx.translate(satX,satY);
+  if(behind)ctx.globalAlpha=0.55;
+  ctx.fillStyle="#C7D3EA";
+  ctx.fillRect(-4,-3,8,6);
+  ctx.fillStyle=state.theme==="paper"?"#8A6A20":"#D9A62E";
+  ctx.fillRect(-13,-2,8,4);ctx.fillRect(5,-2,8,4);
+  ctx.fillStyle=state.alert&&alertPulse>0.5?"#FF4030":"#7EA4FF";
+  ctx.beginPath();ctx.arc(0,-5,1.8,0,6.283);ctx.fill();
+  ctx.restore();
+
+  /* front half of ring over the planet */
+  ctx.save();ctx.translate(cx,cy);
+  ringArc(0,Math.PI,0.75,2.5);
+  ctx.restore();
+
+  /* confetti */
+  for(var ci=confetti.length-1;ci>=0;ci--){
+    var cf=confetti[ci];
+    cf.x+=cf.vx*dt;cf.y+=cf.vy*dt;cf.vy+=340*dt;cf.rot+=cf.vr*dt;cf.life-=dt;
+    if(cf.life<=0||cf.y>h+20){confetti.splice(ci,1);continue;}
+    ctx.save();
+    ctx.translate(cf.x,cf.y);ctx.rotate(cf.rot);
+    ctx.globalAlpha=Math.min(1,cf.life*1.5);
+    ctx.fillStyle=cf.col;
+    ctx.fillRect(-cf.s/2,-cf.s/4,cf.s,cf.s/2);
+    ctx.restore();
+  }
+  ctx.globalAlpha=1;
+
+  requestAnimationFrame(draw);
+}
+function hexA(hex,a){
+  var c=hx(hex);return "rgba("+c[0]+","+c[1]+","+c[2]+","+a+")";
+}
+requestAnimationFrame(draw);
+
+/* ---------- controls + live OpenUI Lang stream ---------- */
+var holo=document.getElementById("gdHolo");
+var streamEl=document.getElementById("gdStream");
+var sunOut=document.getElementById("gdSunOut"),pwrOut=document.getElementById("gdPwrOut");
+var holoSun=document.getElementById("holoSun"),holoSky=document.getElementById("holoSky"),
+    holoPwr=document.getElementById("holoPwr"),holoAlert=document.getElementById("holoAlert");
+
+function baseLines(){
+  return [
+    "$sun_elevation = "+state.sun,
+    "$thruster_power = "+state.pwr,
+    'root = Stack([',
+    '  Card("ORBITAL STATION", [',
+    '    Slider("Sun Angle", -20, 90, 1, $sun_elevation),',
+    '    Slider("Reactor Power", 0, 100, 1, $thruster_power),',
+    '    Progress($thruster_power),',
+    '    Button("Red Alert", @SetAlertMode("'+(state.alert?"red":"normal")+'"))',
+    "  ])",
+    "])",
+  ];
+}
+var streamTimer=null;
+function renderStream(instant){
+  if(streamTimer){clearInterval(streamTimer);streamTimer=null;}
+  var lines=baseLines();
+  if(instant){streamEl.textContent=lines.join("\n");return;}
+  streamEl.innerHTML="";
+  var li=0;
+  streamTimer=setInterval(function(){
+    if(li>=lines.length){clearInterval(streamTimer);streamTimer=null;return;}
+    var div=document.createElement("div");
+    div.textContent=lines[li];
+    streamEl.appendChild(div);
+    streamEl.scrollTop=streamEl.scrollHeight;
+    li++;
+  },120);
+}
+renderStream(true);
+
+function syncOutputs(){
+  sunOut.textContent=state.sun+"°";
+  pwrOut.textContent=state.pwr+"%";
+  holoSun.textContent=state.sun+"°";
+  holoSky.textContent=skyColors(state.sun).label;
+  holoPwr.textContent=state.pwr+"%";
+  holoAlert.textContent=state.alert?"RED":"normal";
+  holoAlert.parentElement.style.color=state.alert?"#FF6050":"";
+}
+document.getElementById("gdSun").addEventListener("input",function(e){
+  state.sun=+e.target.value;syncOutputs();renderStream(true);
+});
+document.getElementById("gdPwr").addEventListener("input",function(e){
+  state.pwr=+e.target.value;syncOutputs();renderStream(true);
+});
+document.getElementById("gdAlert").addEventListener("click",function(){
+  state.alert=!state.alert;
+  this.classList.toggle("on",state.alert);
+  this.textContent=state.alert?"🚨 Alert Active":"🚨 Red Alert";
+  syncOutputs();renderStream(true);
+});
+document.getElementById("gdParty").addEventListener("click",function(){
+  var cols=["#FFD466","#7EA4FF","#34D399","#FF7EB6","#FF8A4C","#B48CFF"];
+  for(var i=0;i<90;i++){
+    confetti.push({
+      x:canvas.clientWidth*(0.3+Math.random()*0.4),y:canvas.clientHeight*0.35,
+      vx:(Math.random()-0.5)*380,vy:-Math.random()*330-60,
+      s:5+Math.random()*6,rot:Math.random()*6.28,vr:(Math.random()-0.5)*14,
+      col:cols[i%cols.length],life:2.4+Math.random(),
+    });
+  }
+});
+document.getElementById("gdReplay").addEventListener("click",function(){renderStream(false);});
+document.querySelectorAll(".gd-theme-pill").forEach(function(btn){
+  btn.addEventListener("click",function(){
+    document.querySelectorAll(".gd-theme-pill").forEach(function(b){b.classList.remove("on");});
+    btn.classList.add("on");
+    state.theme=btn.dataset.theme;
+    holo.className="gd-holo"+(state.theme==="midnight"?"":" "+state.theme);
+  });
+});
+var copyBtn=document.getElementById("gdCopyCmd");
+if(copyBtn)copyBtn.addEventListener("click",function(){
+  var txt="git clone https://github.com/DrDanielGrace/openui-godot && cd openui-godot && ./run-demo.sh";
+  if(navigator.clipboard)navigator.clipboard.writeText(txt);
+  copyBtn.innerHTML="✓ Copied — paste in terminal";
+  setTimeout(function(){copyBtn.innerHTML="⧉ Copy <b>&nbsp;./run-demo.sh</b>";},1800);
+});
+syncOutputs();
+})();
+</script>
 
 <script src="/openui/assets/cg-shell.js"></script>
 <script>

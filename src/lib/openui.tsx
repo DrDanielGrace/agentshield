@@ -12,6 +12,7 @@ import {
 import { useEffect, useState } from "react";
 import { z } from "zod/v4";
 import { safeHttpsUrl } from "./url";
+import { playClearedChime, playClick, playGateTick, playArmAlert, playPadThump, playShieldDeflect } from "./audio";
 
 const API = "/api/openui/agentshield";
 
@@ -757,6 +758,8 @@ const AuditChainLog = defineComponent({
   component: ({ props, renderNode, bindSource }) => {
     const streaming = useIsStreaming();
     const triggerAction = useTriggerAction();
+    const [expanded, setExpanded] = useState(false);
+    const visible = expanded ? props.children : props.children.slice(0, 3);
     return (
       <section className="as-card as-auditlog" {...bindSource?.()}>
         <header className="as-card-head">
@@ -775,10 +778,15 @@ const AuditChainLog = defineComponent({
           head {shortHash(props.latestHash, 16, 12)}
         </div>
         <div className="as-audit-list">
-          {props.children.map((c, i) => (
+          {visible.map((c, i) => (
             <span key={i} className="as-audit-cell">{renderNode(c)}</span>
           ))}
         </div>
+        {props.children.length > 3 ? (
+          <button className="as-btn as-btn-ghost as-btn-sm as-audit-more" onClick={() => setExpanded((x) => !x)}>
+            {expanded ? "Collapse" : `Show all ${props.children.length} entries`}
+          </button>
+        ) : null}
         {props.export ? (
           <div className="as-card-actions">
             <button
@@ -867,6 +875,205 @@ interface GateRow {
   result: "pass" | "blocked" | "pending";
   detail: string;
 }
+
+
+/* ------------------------------------------------------------------ */
+/* FirewallArena — attack pads firing REAL server authorization        */
+/* ------------------------------------------------------------------ */
+
+interface ArenaStamp {
+  kind: "blocked" | "cleared";
+  title: string;
+  sub: string;
+}
+
+const FirewallArena = defineComponent({
+  name: "FirewallArena",
+  description:
+    "Live firewall arena — four tactile attack pads (CoP spoof, over-cap drain, verified payment, kill-switch) firing the real server-enforced 4-gate authorization pipeline with animated pass/block cascade and rubber-stamp verdicts.",
+  props: z.object({
+    verifiedHandle: z.string().describe("Verified payee handle"),
+    spoofHandle: z.string().describe("Look-alike spoof handle"),
+  }),
+  component: ({ props, bindSource }) => {
+    const [busy, setBusy] = useState(false);
+    const [gates, setGates] = useState<GateRow[]>([]);
+    const [revealCount, setRevealCount] = useState(0);
+    const [stamp, setStamp] = useState<ArenaStamp | null>(null);
+    const [clearance, setClearance] = useState<{ clearanceId: string; signature: string; ledgerHash: string; ledgerIndex: number } | null>(null);
+    const [verify, setVerify] = useState<{ state: "idle" | "checking" | "done"; valid?: boolean; ledgerIndex?: number }>({ state: "idle" });
+    const triggerAction = useTriggerAction();
+
+    /* cascade reveal — one gate every 340ms with a tick */
+    useEffect(() => {
+      if (gates.length === 0 || revealCount >= gates.length) return;
+      const t = window.setTimeout(() => {
+        playGateTick();
+        setRevealCount((n) => n + 1);
+      }, 340);
+      return () => window.clearTimeout(t);
+    }, [gates, revealCount]);
+
+    /* stamp + verdict sound once the cascade finishes */
+    useEffect(() => {
+      if (gates.length === 0 || revealCount < gates.length || !stamp) return;
+      if (stamp.kind === "blocked") playShieldDeflect();
+      else playClearedChime();
+    }, [revealCount, gates, stamp]);
+
+    const fire = async (attack: "spoof" | "drain" | "pay") => {
+      if (busy) return;
+      setBusy(true);
+      setStamp(null);
+      setClearance(null);
+      setVerify({ state: "idle" });
+      setGates([]);
+      setRevealCount(0);
+      playPadThump();
+      const body = {
+        handle: attack === "spoof" ? props.spoofHandle : props.verifiedHandle,
+        amount: attack === "drain" ? 50000 : 120,
+        perTxCap: 250,
+        dailyCap: 2000,
+        totalCap: 250000,
+        requireCop: true,
+        requirePq: true,
+      };
+      try {
+        const r = await fetch(`${API}/protocol/authorize`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const j = await r.json();
+        setGates(
+          Array.isArray(j.gates)
+            ? j.gates.map((g: { gate: number; name: string; result: string; detail: string }) => ({
+                gate: g.gate, name: g.name, result: g.result === "pass" ? "pass" : "blocked", detail: g.detail,
+              }))
+            : [],
+        );
+        if (r.ok && j.ok && j.clearance) {
+          setClearance(j.clearance);
+          setStamp({ kind: "cleared", title: "200 CLEARED · HMAC", sub: `all 4 gates passed · clearance ${String(j.clearance.clearanceId).slice(0, 14)}…` });
+        } else {
+          const why = attack === "spoof" ? "CoP Spoof" : attack === "drain" ? "Cap + PQ" : (j.code ?? "rejected");
+          setStamp({ kind: "blocked", title: `403 BLOCKED · ${why}`, sub: j.reason ?? "server enforced the gate — client flags ignored" });
+        }
+      } catch {
+        setStamp({ kind: "blocked", title: "NETWORK ERROR", sub: "authorization endpoint unreachable" });
+      } finally {
+        setBusy(false);
+      }
+    };
+
+    const verifySig = async () => {
+      if (!clearance) return;
+      setVerify({ state: "checking" });
+      playClick();
+      try {
+        const r = await fetch(`${API}/protocol/verify-receipt`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ clearanceId: clearance.clearanceId, hmac: clearance.signature, ledgerHash: clearance.ledgerHash }),
+        });
+        const j = await r.json();
+        setVerify({ state: "done", valid: j.valid === true, ledgerIndex: j.ledgerIndex });
+      } catch {
+        setVerify({ state: "done", valid: false });
+      }
+    };
+
+    const gateNames = ["CIS-8004 identity", "Confirmation-of-Payee", "Mandate caps & WOTS PQ", "Kill-switch & replay"];
+
+    return (
+      <section className="as-card as-arena" {...bindSource?.()}>
+        <header className="as-card-head">
+          <div>
+            <div className="as-card-eyebrow">Live firewall arena</div>
+            <h3 className="as-card-title">Try to break it</h3>
+          </div>
+          <span className="as-badge as-badge-ok">server-enforced</span>
+        </header>
+
+        <div className="as-arena-pads">
+          <button className="as-arena-pad atk" disabled={busy} onClick={() => void fire("spoof")}>
+            <span className="as-arena-pad-icon">🎭</span>
+            <span className="as-arena-pad-label">Spoof {props.spoofHandle}</span>
+            <span className="as-arena-pad-sub">look-alike payee</span>
+          </button>
+          <button className="as-arena-pad atk" disabled={busy} onClick={() => void fire("drain")}>
+            <span className="as-arena-pad-icon">💸</span>
+            <span className="as-arena-pad-label">Drain $50,000</span>
+            <span className="as-arena-pad-sub">200× over cap</span>
+          </button>
+          <button className="as-arena-pad good" disabled={busy} onClick={() => void fire("pay")}>
+            <span className="as-arena-pad-icon">✅</span>
+            <span className="as-arena-pad-label">Pay $120 verified</span>
+            <span className="as-arena-pad-sub">legit payment</span>
+          </button>
+          <button
+            className="as-arena-pad kill"
+            disabled={busy}
+            onClick={() => {
+              playArmAlert();
+              void triggerAction("Open kill-switch", undefined, {
+                steps: [{ type: "custom_action", name: "ToAssistant", params: { prompt: "Show the kill-switch console — arm the two-step revocation and the hash-chained audit trail" } }],
+              } as unknown as ActionPlan);
+            }}
+          >
+            <span className="as-arena-pad-icon">🔴</span>
+            <span className="as-arena-pad-label">Pull kill-switch</span>
+            <span className="as-arena-pad-sub">armed revocation</span>
+          </button>
+        </div>
+
+        {gates.length > 0 ? (
+          <div className="as-arena-gates">
+            {[1, 2, 3, 4].map((n) => {
+              const serverRow = gates.find((x) => x.gate === n);
+              const revealed = serverRow !== undefined && revealCount >= gates.indexOf(serverRow) + 1;
+              const state = revealed ? serverRow?.result ?? "pending" : "pending";
+              return (
+                <div key={n} className={`as-gate st-${state === "pass" ? "pass" : state === "blocked" ? "danger" : "pending"}${revealed ? " is-lit" : ""}`}>
+                  <span className="as-gate-num mono">{n}</span>
+                  <div className="as-gate-body">
+                    <div className="as-gate-name">{serverRow?.name ?? gateNames[n - 1]}</div>
+                    <div className="as-gate-detail">{revealed ? serverRow?.detail ?? "" : "···"}</div>
+                  </div>
+                  <span className={`as-gate-state ${state}`}>
+                    {state === "pass" ? "PASS" : state === "blocked" ? "403" : "···"}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="as-note" style={{ margin: "4px 0 0" }}>Fire an attack — every shot hits the real server pipeline. Nothing is simulated.</p>
+        )}
+
+        {stamp && revealCount >= gates.length && gates.length > 0 ? (
+          <div className={`as-arena-stamp ${stamp.kind}`}>
+            <div className="as-arena-stamp-title mono">{stamp.title}</div>
+            <div className="as-arena-stamp-sub">{stamp.sub}</div>
+            {stamp.kind === "cleared" && clearance ? (
+              <div className="as-arena-verify">
+                <button className="as-btn as-btn-gold as-btn-sm" onClick={() => void verifySig()} disabled={verify.state === "checking"}>
+                  {verify.state === "checking" ? "Verifying…" : "⚿ Verify Signature"}
+                </button>
+                {verify.state === "done" ? (
+                  <span className={`as-verify-line mono ${verify.valid ? "ok" : "bad"}`}>
+                    {verify.valid ? `HMAC-SHA256 VERIFIED · Ledger #${verify.ledgerIndex}` : "✗ INVALID RECEIPT"}
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </section>
+    );
+  },
+});
 
 const ProtocolGateWorkbench = defineComponent({
   name: "ProtocolGateWorkbench",
@@ -1164,6 +1371,7 @@ const ProtocolGateWorkbench = defineComponent({
 
 const sectionRef = z.union([
   VerdictBanner.ref,
+  FirewallArena.ref,
   MetricRow.ref,
   IdentityMatrix.ref,
   MandateCapWorkbench.ref,
@@ -1215,6 +1423,7 @@ export const shieldLibrary = createLibrary({
   components: [
     ShieldDeck,
     VerdictBanner,
+    FirewallArena,
     MetricRow,
     MetricTile,
     IdentityMatrix,
@@ -1234,7 +1443,7 @@ export const shieldLibrary = createLibrary({
     { name: "Deck", components: ["ShieldDeck", "VerdictBanner", "MetricRow", "MetricTile", "TextBlock"] },
     { name: "Identity", components: ["IdentityMatrix"] },
     { name: "Policy", components: ["MandateCapWorkbench", "ProtocolGateWorkbench", "KillSwitchConsole"] },
-    { name: "Proofs", components: ["AttackLabBoard", "AttackRow", "AuditChainLog", "AuditItem"] },
+    { name: "Proofs", components: ["AttackLabBoard", "AttackRow", "AuditChainLog", "AuditItem", "FirewallArena"] },
     { name: "Actions", components: ["ActionBar", "ShieldButton"] },
   ],
 });

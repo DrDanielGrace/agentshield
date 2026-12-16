@@ -115,6 +115,17 @@
   }
   .openui-caret{display:inline-block;width:7px;height:13px;background:var(--accent);vertical-align:-2px;animation:blink 1.1s steps(1) infinite}
   @keyframes blink{50%{opacity:0}}
+
+  .track-card,.flagship,.flagship-info,.track-grid,.openui-term,.cg-canvas{min-width:0;max-width:100%;box-sizing:border-box}
+  .track-grid>*,.flagship>*{min-width:0}
+  .openui-term-src{max-width:100%;overflow-x:auto;box-sizing:border-box}
+  .term-tabs{display:flex;gap:6px;margin-inline-start:10px}
+  .term-tab{
+    cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--text-muted);
+    border-radius:999px;padding:3px 10px;font-size:10px;font-weight:600;font-family:"JetBrains Mono",monospace;
+    transition:all .15s;
+  }
+  .term-tab.on{border-color:var(--accent);color:var(--accent);background:rgba(83,125,255,.12)}
 </style>
 </head>
 <body>
@@ -159,7 +170,7 @@
           <div class="track-head"><h2 class="flagship-title">AgentShield</h2><span class="cg-pill is-ok"><span class="cg-dot"></span>Live</span></div>
           <div class="flagship-tag">Application Track · $3,599 MacBook Pro M5 Max</div>
         </div>
-        <p class="flagship-desc">Zero-chat AI agent firewall &amp; live commerce workbench. Streams real Concordium CIS-8004 identity checks, a server-enforced 4-gate transaction protocol, mandate caps, post-quantum WOTS co-signing and QDay Aevum eth_call attack proofs as OpenUI Lang — a working security cockpit, never a chat thread.</p>
+        <p class="flagship-desc">The zero-chat AI agent firewall. Fire spoof &amp; drain attacks at a live 4-gate server pipeline — every shot blocked on-chain, stamped and HMAC-signed. Never a chat thread.</p>
         <div class="flagship-badges">
           <span class="cg-pill is-gold">4-Gate HMAC Firewall</span>
           <span class="cg-pill">6 Live On-Chain Proofs</span>
@@ -173,7 +184,7 @@
         </div>
       </div>
       <div class="openui-term" aria-label="Live OpenUI Lang 1.0 preview">
-        <div class="openui-term-head"><span class="dot3"></span><span class="dot3"></span><span class="dot3"></span><span style="margin-inline-start:6px">streamed openui-lang 1.0 · live preview</span></div>
+        <div class="openui-term-head"><span class="dot3"></span><span class="dot3"></span><span class="dot3"></span><span style="margin-inline-start:6px">streamed openui-lang 1.0 · live preview</span><span class="term-tabs"><button class="term-tab on" data-term="agentshield">AgentShield</button><button class="term-tab" data-term="skyburn">SkyBurn</button><button class="term-tab" data-term="godot">openui-godot</button></span></div>
         <pre class="openui-term-src" id="termSrc"></pre>
         <div class="openui-term-foot"><span>0 chat bubbles</span><span>0 parse errors</span><span id="termStmt">… statements</span></div>
       </div>
@@ -202,7 +213,7 @@
       tagTone:"cobalt",
       status:"Live",
       liveId:"skyburn",
-      description:"Zero-chat avionics & orbital glass cockpit. 3D Earth · Live ADS-B · TCAS Audio — SkyPass SGP4 passes fused with drone battery physics, the sky rendered as a working flight deck, not a conversation.",
+      description:"The sky as a working flight deck. 3D Earth · live ADS-B · TCAS voice · drone dispatch physics — click any plane or satellite, it answers in OpenUI Lang.",
       prize:"$3,699 Apple Vision Pro M5",
       href:"/openui/skyburn",
       ctaLabel:"Launch SkyBurn →"
@@ -212,7 +223,7 @@
       tag:"Renderer Track · $3,799 Mac Studio M5 Max",
       tagTone:"emerald",
       status:"Live",
-      description:"100% pure GDScript OpenUI Lang 1.0 engine + native Godot 4 renderer — real Controls on a 2D dock AND a diegetic raycast-clickable 3D holoscreen. 95 Native Controls · 73 Builtins · 76/76 Spec · 100% stream final-state parity, zero bridge.",
+      description:"OpenUI Lang running inside Godot itself — pure GDScript, zero bridge. 95 native controls · 76/76 spec · a live holoscreen floating in 3D space you can click.",
       prize:"$3,799 Mac Studio M5 Max",
       href:"/openui/godot",
       ctaLabel:"Explore openui-godot →"
@@ -231,7 +242,7 @@
 
   var flagshipEntry={
     name:"AgentShield",tag:"Application Track",status:"Live",
-    description:"Zero-chat AI agent firewall & live commerce workbench",prize:"$3,599 MacBook Pro M5 Max"
+    description:"4-gate AI agent firewall — attack it live, every shot blocked on-chain",prize:"$3,599 MacBook Pro M5 Max"
   };
 
   var filter="all", query="";
@@ -334,14 +345,33 @@
   setInterval(probeSkyBurn,15000);
 
   /* ---------- OpenUI Lang preview terminal ---------- */
-  var TERM_LINES=[
-    ['root',' = ','ShieldDeck','(','"AgentShield — Agent #1851 Audit"',', ','"CIS-8004 identity · x402 · EU AI Act"',', ','"audit"',', [verdict, metrics, identity, auditlog])'],
-    ['verdict',' = ','VerdictBanner','(','"ALLOW"',', ','96',', ','"CIS-8004 identity verified"',', ','"badge · card hash · owner all on-chain"',', ','"38d5e6d8…"'],
-    ['identity',' = ','IdentityMatrix','(','"Creative Grace Audit Agent"',', ','"JyP9V11L…"',', ','"1851"',', ','15',', ','15',', ','"https://ccdexplorer.io/…"',')'],
+  var TERM_SETS={
+  agentshield:[
+    ['root',' = ','ShieldDeck','(','"AgentShield — 4-Gate AI Firewall"',', ','"try to break it"',', ','"audit"',', [verdict, arena, metrics, identity, auditlog])'],
+    ['arena',' = ','FirewallArena','(','"@creativegrace"',', ','"@creativegracex"',')'],
+    ['verdict',' = ','VerdictBanner','(','"ALLOW"',', ','96',', ','"CIS-8004 identity verified"',', ','"badge · card hash · owner on-chain"',')'],
     ['wb',' = ','ProtocolGateWorkbench','(','"@creativegrace"',', ','"@creativegracex"',', ','$amount',', ','$perTx',', ','$daily',', ','$total',', ','$cop',', ','$pq',')'],
-    ['s0',' = ','AttackRow','(','"unverified_creator"',', ','"CreatorNotVerified()"',', ','"proven"',', ','306',' ms, ','@RunOnChainAttack','(','"all"',')',')'],
     ['ks',' = ','KillSwitchConsole','(','$armed',', ','$revoked',', ','"2"',', ','"0xc80269…"',')']
-  ];
+  ],
+  skyburn:[
+    ['root',' = ','CockpitDeck','(','"SkyBurn — LHR Live Glass Cockpit"',', ','"real ADS-B · SGP4 orbits · zero chat"',', ','"hud"',', ','"LHR"',', [banner, strip, radar, globe])'],
+    ['radar',' = ','TacticalRadarCanvas','(','"London Heathrow"',', ','51.47',', ','-0.4543',', ','120',', ','14',', ','200',', ','"ISS (ZARYA) 431 km"',')'],
+    ['globe',' = ','OrbitalGlobe3D','(','"London Heathrow"',', ','51.47',', ','-0.4543',', ','"LHR"',', ','"[{name,lat,lon,track…}]"',')'],
+    ['lockcard',' = ','AircraftLockCard','(','"BAW59"',', ','"B77W"',', ','35000',', ','480',', ','270',', ','12.4',', ','300',', ','"CLEAR"',')'],
+    ['pfd',' = ','ArtificialHorizonPFD','(','$wind',', ','$altitude',', ','$payload',', ','14',', ','90',')']
+  ],
+  godot:[
+    ['$sun_elevation',' = ','35'],
+    ['$thruster_power',' = ','35'],
+    ['root',' = ','Stack','(','['],
+    ['  ','Card','(','"ORBITAL STATION"',', ['],
+    ['    ','Slider','(','"Reactor Power"',', ','0',', ','100',', ','1',', ','$thruster_power',')'],
+    ['    ','Button','(','"Red Alert"',', ','@SetAlertMode','(','"red"',')',')'],
+    ['  ','])'],
+    ['])']
+  ]
+  };
+  var TERM_LINES=TERM_SETS.agentshield;
   var termSrc=document.getElementById("termSrc");
   var escHtml=function(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;");};
   function tokHtml(tok){
@@ -353,6 +383,14 @@
     return escHtml(tok);
   }
   var li=0;
+  document.querySelectorAll(".term-tab").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      document.querySelectorAll(".term-tab").forEach(function(b){b.classList.remove("on");});
+      btn.classList.add("on");
+      TERM_LINES=TERM_SETS[btn.dataset.term]||TERM_SETS.agentshield;
+      li=0;termSrc.innerHTML="";
+    });
+  });
   function typeTerm(){
     if(li>=TERM_LINES.length){li=0;termSrc.innerHTML="";}
     var html=TERM_LINES[li].map(tokHtml).join("");

@@ -183,10 +183,11 @@ function auditDeck(tel: Telemetry): string {
   const offline = fallbackNoteIfOffline(tel);
   const receipts = c.receipts ?? 0;
   const score = c.badgeValid === false ? 34 : c.decision === "BLOCK" ? 12 : c.decision === "REVIEW" ? 68 : 96;
-  const children = offline ? "verdict, metrics, identity, note, auditlog, actions" : "verdict, metrics, identity, auditlog, actions";
+  const children = offline ? "verdict, arena, metrics, identity, note, auditlog, actions" : "verdict, arena, metrics, identity, auditlog, actions";
 
   return [
-    `root = ShieldDeck(${q(`AgentShield — Agent #${c.tokenId ?? "1851"} Audit`)}, "CIS-8004 identity · x402 payments · EU AI Act audit chain — all live on-chain", "audit", [${children}])`,
+    `root = ShieldDeck(${q(`AgentShield — 4-Gate AI Firewall`)}, "Try to break it — every attack hits the real server pipeline", "audit", [${children}])`,
+    `arena = FirewallArena("@creativegrace", "@creativegracex")`,
     `verdict = VerdictBanner(${q(c.decision ?? "REVIEW")}, ${score}, ${q(
       c.decision === "ALLOW" ? "CIS-8004 identity verified" : c.decision === "BLOCK" ? "Identity failed verification" : "Identity under review",
     )}, ${q(

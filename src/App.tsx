@@ -7,6 +7,7 @@ import {
 } from "@openuidev/react-lang";
 import { shieldLibrary } from "./lib/openui";
 import { safeHttpsUrl } from "./lib/url";
+import { isSfxEnabled, playClick, setSfxEnabled } from "./lib/audio";
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
@@ -456,6 +457,7 @@ export default function App() {
   const lastStreamBodyRef = useRef<Record<string, unknown>>({});
   const lastChipRef = useRef<string | undefined>(undefined);
   const [compare, setCompare] = useState<"openui" | "chat">("openui");
+  const [sfxOn, setSfxOn] = useState(isSfxEnabled);
   const [tourStep, setTourStep] = useState<number | null>(null);
   const attackResultsRef = useRef<Record<string, AttackRunItem>>({});
   const telemetryRef = useRef<Telemetry | null>(null);
@@ -695,6 +697,19 @@ export default function App() {
             <button className="cg-btn cg-btn-ghost cg-btn-sm" onClick={() => setInspectorOpen(true)}>
               {"<>"} OpenUI Lang
               <span className="as-insp-badge mono">{parseStats.statements}·{parseStats.errors}err</span>
+            </button>
+            <button
+              className={`cg-btn cg-btn-ghost cg-btn-sm as-sfx${sfxOn ? " is-on" : ""}`}
+              onClick={() => {
+                const next = !sfxOn;
+                setSfxEnabled(next);
+                setSfxOn(next);
+                if (next) playClick();
+              }}
+              aria-pressed={sfxOn}
+              title={sfxOn ? "Mute tactile SFX" : "Enable tactile cockpit SFX"}
+            >
+              {sfxOn ? "🔊 SFX" : "🔇 SFX"}
             </button>
             <button
               className={`cg-btn cg-btn-sm as-compare-toggle${compare === "chat" ? " is-burning" : ""}`}

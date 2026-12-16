@@ -2,12 +2,16 @@
   "root": "ShieldDeck",
   "components": {
     "ShieldDeck": {
-      "signature": "ShieldDeck(title: string, subtitle: string, mode: \"audit\" | \"protocol\" | \"mandate\" | \"attack\" | \"killswitch\" | \"lookup\" | \"overview\", children: (VerdictBanner | MetricRow | IdentityMatrix | MandateCapWorkbench | ProtocolGateWorkbench | AttackLabBoard | KillSwitchConsole | AuditChainLog | ActionBar | TextBlock)[])",
+      "signature": "ShieldDeck(title: string, subtitle: string, mode: \"audit\" | \"protocol\" | \"mandate\" | \"attack\" | \"killswitch\" | \"lookup\" | \"overview\", children: (VerdictBanner | FirewallArena | MetricRow | IdentityMatrix | MandateCapWorkbench | ProtocolGateWorkbench | AttackLabBoard | KillSwitchConsole | AuditChainLog | ActionBar | TextBlock)[])",
       "description": "Root workbench container for every AgentShield screen. Always the program's root component."
     },
     "VerdictBanner": {
       "signature": "VerdictBanner(decision: \"ALLOW\" | \"REVIEW\" | \"BLOCK\", score: number, headline: string, summary: string, proofTag: string)",
       "description": "High-contrast verdict bar with an animated safety-score gauge. Use once near the top of a deck."
+    },
+    "FirewallArena": {
+      "signature": "FirewallArena(verifiedHandle: string, spoofHandle: string)",
+      "description": "Live firewall arena — four tactile attack pads (CoP spoof, over-cap drain, verified payment, kill-switch) firing the real server-enforced 4-gate authorization pipeline with animated pass/block cascade and rubber-stamp verdicts."
     },
     "MetricRow": {
       "signature": "MetricRow(children: MetricTile[])",
@@ -93,7 +97,8 @@
         "AttackLabBoard",
         "AttackRow",
         "AuditChainLog",
-        "AuditItem"
+        "AuditItem",
+        "FirewallArena"
       ]
     },
     {
@@ -131,6 +136,9 @@
       },
       "VerdictBanner": {
         "$ref": "#/$defs/VerdictBanner"
+      },
+      "FirewallArena": {
+        "$ref": "#/$defs/FirewallArena"
       },
       "MetricRow": {
         "$ref": "#/$defs/MetricRow"
@@ -175,6 +183,7 @@
     "required": [
       "ShieldDeck",
       "VerdictBanner",
+      "FirewallArena",
       "MetricRow",
       "MetricTile",
       "IdentityMatrix",
@@ -218,6 +227,9 @@
               "anyOf": [
                 {
                   "$ref": "#/$defs/VerdictBanner"
+                },
+                {
+                  "$ref": "#/$defs/FirewallArena"
                 },
                 {
                   "$ref": "#/$defs/MetricRow"
@@ -294,6 +306,23 @@
         ],
         "additionalProperties": false,
         "description": "High-contrast verdict bar with an animated safety-score gauge. Use once near the top of a deck."
+      },
+      "FirewallArena": {
+        "type": "object",
+        "properties": {
+          "verifiedHandle": {
+            "type": "string"
+          },
+          "spoofHandle": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "verifiedHandle",
+          "spoofHandle"
+        ],
+        "additionalProperties": false,
+        "description": "Live firewall arena — four tactile attack pads (CoP spoof, over-cap drain, verified payment, kill-switch) firing the real server-enforced 4-gate authorization pipeline with animated pass/block cascade and rubber-stamp verdicts."
       },
       "MetricRow": {
         "type": "object",
