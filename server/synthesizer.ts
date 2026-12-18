@@ -183,13 +183,13 @@ function auditDeck(tel: Telemetry): string {
   const offline = fallbackNoteIfOffline(tel);
   const receipts = c.receipts ?? 0;
   const score = c.badgeValid === false ? 34 : c.decision === "BLOCK" ? 12 : c.decision === "REVIEW" ? 68 : 96;
-  const children = offline ? "verdict, arena, metrics, identity, note, auditlog, actions" : "verdict, arena, metrics, identity, auditlog, actions";
+  const children = "arena, " + (offline ? "note, " : "") + "verdict, metrics, identity, auditlog, actions";
 
   return [
-    `root = ShieldDeck(${q(`AgentShield — 4-Gate AI Firewall`)}, "Try to break it — every attack hits the real server pipeline", "audit", [${children}])`,
+    `root = ShieldDeck("Payment review", "Demo only. No funds move.", "audit", [${children}])`,
     `arena = FirewallArena("@creativegrace", "@creativegracex")`,
     `verdict = VerdictBanner(${q(c.decision ?? "REVIEW")}, ${score}, ${q(
-      c.decision === "ALLOW" ? "CIS-8004 identity verified" : c.decision === "BLOCK" ? "Identity failed verification" : "Identity under review",
+      c.decision === "ALLOW" ? "Identity verified — not a payment approval" : c.decision === "BLOCK" ? "Identity failed verification" : "Identity under review",
     )}, ${q(
       (c.reasons ?? []).join(" · ") || "Badge, card hash and owner verified against the on-chain registry.",
     )}, ${q(c.cardSha256 ?? "")})`,
@@ -215,16 +215,18 @@ function auditDeck(tel: Telemetry): string {
     .join("\n");
 }
 
-function protocolDeck(tel: Telemetry, caps?: ExtractedCaps, prompt?: string): string {
+function protocolDeck(tel: Telemetry, caps?: ExtractedCaps, prompt?: string, handle?: string): string {
   const mandateAddr = tel.qday.contracts?.AgentLicenseMandate ?? "";
   const amount = caps?.amount ?? 180;
-  const perTx = Math.max(caps?.perTx ?? 250, amount);  /* never seed a demo that self-blocks */
+  /* never silently raise a cap to fit the request — an over-cap payment is
+     exactly what gate 3 exists to block, and the demo must show it honestly */
+  const perTx = caps?.perTx ?? 250;
   const daily = Math.max(caps?.daily ?? 2000, perTx);
   const total = Math.max(caps?.total ?? 250000, daily);
   const custom = prompt && caps && Object.keys(caps).length > 0;
   const subtitle = custom
     ? `${trim(prompt, 90)} — your exact amounts seeded below · QDay block #${tel.qday.blockNumber ?? "—"} · agent #${tel.concordium.tokenId ?? "1851"} ${tel.concordium.decision ?? "—"}`
-    : "Every payment clears four server-enforced gates — or dies with a signed 403. Client flags cannot skip a single step";
+    : "Four server-enforced checks stand between a request and a simulated release — client flags cannot skip a single step";
   return [
     `$amount = ${amount}`,
     `$perTx = ${perTx}`,
@@ -233,7 +235,7 @@ function protocolDeck(tel: Telemetry, caps?: ExtractedCaps, prompt?: string): st
     `$cop = true`,
     `$pq = true`,
     `root = ShieldDeck("4-Gate Transaction Protocol", ${q(subtitle)}, "protocol", [wb, metrics, actions])`,
-    `wb = ProtocolGateWorkbench("@creativegrace", "@creativegracex", $amount, $perTx, $daily, $total, $cop, $pq, "tUSD8", "2")`,
+    `wb = ProtocolGateWorkbench(${q(handle ? safeHandle(handle) : "@creativegrace")}, "@creativegracex", $amount, $perTx, $daily, $total, $cop, $pq, "tUSD8", "2")`,
     `metrics = MetricRow([g1, g2, g3, g4])`,
     `g1 = MetricTile("Gate 1", "CIS-8004", ${q(`badge ${tel.concordium.checksPassed ?? "?"}/${tel.concordium.checksTotal ?? "?"} · ${tel.concordium.decision ?? "—"}`)}, "accent")`,
     `g2 = MetricTile("Gate 2", "Live CoP", "CreatorRegistry resolveVerifiedPayee", "ok")`,
@@ -389,7 +391,7 @@ export function synthesize(input: SynthesizeInput): { intent: Intent; program: s
     case "mandate":
       return { intent, program: mandateDeck(tel, caps, input.prompt) };
     case "protocol":
-      return { intent, program: protocolDeck(tel, caps, input.prompt) };
+      return { intent, program: protocolDeck(tel, caps, input.prompt, handle ?? undefined) };
     case "attack":
       return { intent, program: attackDeck(tel, input.attackResults) };
     case "killswitch":

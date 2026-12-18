@@ -24,108 +24,63 @@
 <link rel="stylesheet" href="/openui/assets/cg-shell.css">
 <style>
   html,body{overflow-x:clip;max-width:100vw}
-  .track-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(360px,100%),1fr));gap:18px}
-  .track-grid.is-trio{grid-template-columns:repeat(3,minmax(0,1fr))}
-  @media (max-width:1080px){.track-grid.is-trio{grid-template-columns:1fr}}
-  .track-card{
-    display:grid;grid-row:span 4;grid-template-rows:subgrid;
-    background:var(--surface);border:1px solid var(--border);border-radius:18px;
-    box-shadow:var(--shadow-card);padding-block:20px;padding-inline:22px;
-    container-type:inline-size;min-width:0;
-    transition:border-color .18s ease,transform .18s ease;
-  }
-  .track-card:hover{border-color:var(--border-strong);transform:translateY(-2px)}
-  .track-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-  .track-name{font-family:"Bricolage Grotesque",sans-serif;font-weight:700;font-size:18px;line-height:1.25}
-  .track-tag{font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);margin-block-start:4px}
-  .track-tag.cobalt{color:var(--accent)}
-  .track-tag.emerald{color:var(--ok)}
-  .track-desc{color:var(--text-muted);font-size:13.5px;align-self:start}
-  .track-metrics{
-    display:flex;gap:14px;flex-wrap:wrap;align-self:end;
-    padding-block:10px;padding-inline:14px;border-radius:12px;
-    background:var(--surface-subtle);border:1px solid var(--border);
-    font-size:12px;color:var(--text-muted);
-  }
-  .track-metrics b{color:var(--text);font-variant-numeric:tabular-nums;font-family:"JetBrains Mono",monospace;font-weight:600}
-  .track-cta{align-self:end;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-  .track-live-strip{
-    display:flex;gap:12px;flex-wrap:wrap;font-family:"JetBrains Mono",monospace;
-    font-size:10.5px;letter-spacing:.02em;width:100%;
-  }
-  .track-live-strip span{color:var(--text-muted)}
-  .track-live-strip b{color:var(--ok);font-weight:600}
-  .track-live{
-    display:flex;gap:6px;align-items:center;flex-wrap:wrap;width:100%;
-    font-family:"JetBrains Mono",monospace;font-size:10.5px;letter-spacing:.02em;color:var(--text-muted);
-  }
-  .track-live b{color:var(--ok);font-weight:600}
-  .hub-toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-block-end:18px}
-  .hub-toolbar .cg-input{max-width:340px}
-  .hub-count{font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--text-muted);margin-inline-start:auto}
-  .hub-empty{border:1px dashed var(--border-strong);border-radius:18px;padding:44px 24px;text-align:center;color:var(--text-muted);font-size:14px}
+  .hub-hero{margin-block:8px 26px;max-width:720px}
+  .hub-eyebrow{font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}
+  .hub-title{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:clamp(30px,4.6vw,46px);letter-spacing:-.03em;line-height:1.05;margin:10px 0 12px}
+  .hub-sub{color:var(--text-muted);font-size:15px;line-height:1.55;max-width:56ch;margin:0}
 
-  /* ---------- flagship spotlight bento ---------- */
-  .flagship{
-    display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0;
-    border:1px solid var(--accent-border);border-radius:20px;overflow:hidden;
-    background:radial-gradient(700px 260px at 12% -18%,var(--accent-soft),transparent 72%),var(--surface);
-    box-shadow:var(--shadow-card);margin-block-end:18px;position:relative;
+  .exhibits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-block-start:8px}
+  @media (max-width:1020px){.exhibits{grid-template-columns:1fr}}
+  .exhibit{
+    display:flex;flex-direction:column;min-width:0;text-decoration:none;color:var(--text);
+    background:var(--surface);border:1px solid var(--border);border-radius:22px;overflow:hidden;
+    box-shadow:var(--shadow-card);transition:border-color .18s ease,transform .18s ease;
   }
-  .flagship::before{content:"";position:absolute;inset-inline:0;top:0;height:1px;
-    background:linear-gradient(90deg,transparent,var(--accent),var(--gold),transparent);opacity:.7}
-  @media (max-width:980px){.flagship{grid-template-columns:1fr}}
-  .flagship-info{padding-block:24px;padding-inline:26px;display:flex;flex-direction:column;gap:14px}
-  .flagship-title{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:26px;letter-spacing:-.015em;margin:0}
-  .flagship-tag{font-family:"JetBrains Mono",monospace;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin-block-start:5px}
-  .flagship-desc{color:var(--text-muted);font-size:14px;line-height:1.6;max-width:52ch}
-  .flagship-badges{display:flex;gap:8px;flex-wrap:wrap}
-  .flagship-cta{display:flex;gap:10px;align-items:center;margin-block-start:auto;padding-block-start:6px}
-  .flagship-live{display:flex;gap:12px;flex-wrap:wrap;font-family:"JetBrains Mono",monospace;font-size:10.5px;color:var(--text-muted)}
-  .flagship-live b{color:var(--ok);font-weight:600}
+  .exhibit:hover{border-color:var(--border-strong);transform:translateY(-2px);text-decoration:none}
+  .exhibit:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .exhibit .art{position:relative;aspect-ratio:16/10;overflow:hidden;display:block}
+  .exhibit .art svg{position:absolute;inset:0;width:100%;height:100%;transition:transform .5s cubic-bezier(.2,.7,.3,1)}
+  .exhibit:hover .art svg{transform:scale(1.035)}
+  .exhibit .caption{padding:16px 18px 18px;display:flex;flex-direction:column;gap:5px}
+  .exhibit small{font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-muted)}
+  .exhibit h2{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:21px;margin:0;letter-spacing:-.015em}
+  .exhibit p{color:var(--text-muted);font-size:13px;margin:0;line-height:1.5}
+  .exhibit .go{margin-block-start:9px;font-size:13px;font-weight:600;color:var(--accent);display:inline-flex;align-items:center;gap:6px}
+  .exhibit:hover .go{text-decoration:underline}
 
-  .openui-term{
-    background:var(--bg-deep);border-inline-start:1px solid var(--border);
-    padding-block:18px;padding-inline:20px;display:flex;flex-direction:column;min-width:0;
-  }
-  @media (max-width:980px){.openui-term{border-inline-start:none;border-block-start:1px solid var(--border)}}
-  .openui-term-head{
-    display:flex;align-items:center;gap:8px;margin-block-end:12px;
-    font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:.12em;
-    text-transform:uppercase;color:var(--text-muted);
-  }
-  .openui-term-head .dot3{width:8px;height:8px;border-radius:99px;background:var(--border-strong)}
-  .openui-term-head .dot3:first-child{background:var(--danger)}
-  .openui-term-head .dot3:nth-child(2){background:var(--gold)}
-  .openui-term-head .dot3:nth-child(3){background:var(--ok)}
-  .openui-term-src{
-    font-family:"JetBrains Mono",monospace;font-size:11px;line-height:1.7;
-    color:var(--text-secondary);white-space:pre-wrap;overflow-wrap:anywhere;margin:0;flex:1;
-  }
-  .t-str{color:var(--ok)}
-  .t-var{color:var(--accent);font-weight:600}
-  .t-act{color:var(--gold)}
-  .t-comp{color:var(--accent);font-weight:600}
-  .t-num{color:var(--warn)}
-  .t-comment{color:var(--text-muted)}
-  .openui-term-foot{
-    margin-block-start:12px;padding-block-start:10px;border-block-start:1px solid var(--border);
-    font-family:"JetBrains Mono",monospace;font-size:10.5px;color:var(--ok);
-    display:flex;gap:14px;flex-wrap:wrap;
-  }
-  .openui-caret{display:inline-block;width:7px;height:13px;background:var(--accent);vertical-align:-2px;animation:blink 1.1s steps(1) infinite}
-  @keyframes blink{50%{opacity:0}}
+  /* poster backdrops */
+  .art.sky{background:radial-gradient(120% 100% at 30% 0%,#16264f 0%,#0b1531 55%,#070d1f 100%)}
+  .art.shield{background:radial-gradient(120% 100% at 70% 10%,#0d2b22 0%,#081a15 55%,#05120e 100%)}
+  .art.cube{background:radial-gradient(120% 110% at 50% 0%,#231d0c 0%,#14100a 55%,#0a0805 100%)}
 
-  .track-card,.flagship,.flagship-info,.track-grid,.openui-term,.cg-canvas{min-width:0;max-width:100%;box-sizing:border-box}
-  .track-grid>*,.flagship>*{min-width:0}
-  .openui-term-src{max-width:100%;overflow-x:auto;box-sizing:border-box}
-  .term-tabs{display:flex;gap:6px;margin-inline-start:10px}
-  .term-tab{
-    cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--text-muted);
-    border-radius:999px;padding:3px 10px;font-size:10px;font-weight:600;font-family:"JetBrains Mono",monospace;
-    transition:all .15s;
+  /* gentle idle motion, off with reduced motion */
+  @keyframes orbit-dash{to{stroke-dashoffset:-140}}
+  @keyframes float-cube{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+  @keyframes trace-flow{to{stroke-dashoffset:-90}}
+  .orbit-path{animation:orbit-dash 9s linear infinite}
+  .cube-float{animation:float-cube 7s ease-in-out infinite}
+  .trace{animation:trace-flow 5s linear infinite}
+  @media (prefers-reduced-motion: reduce){
+    .orbit-path,.cube-float,.trace{animation:none}
+    .exhibit:hover .art svg{transform:none}
+    .exhibit:hover{transform:none}
   }
-  .term-tab.on{border-color:var(--accent);color:var(--accent);background:rgba(83,125,255,.12)}
+
+  /* mobile: landscape posters, art left, names above fold */
+  @media (max-width:1020px){
+    .exhibit{flex-direction:row;align-items:stretch}
+    .exhibit .art{width:38%;flex:none;aspect-ratio:auto;min-height:128px}
+    .exhibit .caption{flex:1;justify-content:center;padding:14px 16px}
+    .exhibit h2{font-size:18px}
+    .exhibit p{font-size:12px}
+    .hub-title{font-size:30px}
+  }
+  @media (max-width:520px){
+    .exhibit .art{width:34%}
+  }
+  .hub-repos{display:flex;gap:14px;flex-wrap:wrap;margin-block-start:22px;font-size:12.5px}
+  .hub-repos a{color:var(--text-muted);text-decoration:none}
+  .hub-repos a:hover{color:var(--accent);text-decoration:underline}
 </style>
 </head>
 <body>
@@ -134,64 +89,133 @@
   <div class="cg-scrim" id="cgScrim"></div>
   <header class="cg-topbar" id="cgTopbar"></header>
   <main class="cg-main"><div class="cg-canvas">
-    <div class="cg-hero">
-      <div>
-        <div class="cg-eyebrow">OpenUI Lang 1.0 · Burn The Chat Buildathon</div>
-        <h1 class="cg-title">Zero-Chat Showcase</h1>
-        <p class="cg-sub">Every Creative Grace entry for Burn The Chat — streamed OpenUI Lang interfaces, not chat threads. No bubbles. No purple gradients. Just live working decks.</p>
-      </div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-        <a class="cg-pill is-accent" href="https://hackathon.creativegrace.tech/">Hackathon Command Center ↗</a>
-        <span class="cg-pill is-ok" id="hubLivePill"><span class="cg-dot"></span><span id="hubLiveText">Probing live builds…</span></span>
-      </div>
+
+    <div class="hub-hero">
+      <div class="hub-eyebrow">Creative Grace · Burn The Chat</div>
+      <h1 class="hub-title">Three ways to use OpenUI.</h1>
+      <p class="hub-sub">Track a flight. Review a payment. Control a 3D world.</p>
     </div>
 
-    <div class="cg-kpis">
-      <div class="cg-tile"><div class="cg-tile-label">Entries</div><div class="cg-tile-value num" id="kpiTotal">4</div><div class="cg-tile-sub">Burn The Chat tracks</div></div>
-      <div class="cg-tile"><div class="cg-tile-label">Live Now</div><div class="cg-tile-value num" id="kpiLive">3</div><div class="cg-tile-sub">Serving real telemetry</div></div>
-      <div class="cg-tile"><div class="cg-tile-label">Upstream Feeds</div><div class="cg-tile-value num" id="kpiChains">–</div><div class="cg-tile-sub">Concordium · QDay · Jury</div></div>
-      <div class="cg-tile"><div class="cg-tile-label">Chat Bubbles</div><div class="cg-tile-value num">0</div><div class="cg-tile-sub">Burned, by design</div></div>
-    </div>
+    <div class="exhibits">
 
-    <div class="hub-toolbar">
-      <div class="cg-fps" id="hubFilters">
-        <button class="cg-fp is-on" data-f="all">All</button>
-        <button class="cg-fp" data-f="Live">Live</button>
-        <button class="cg-fp" data-f="Up Next">Up Next</button>
-        <button class="cg-fp" data-f="Planned">Planned</button>
-      </div>
-      <input class="cg-input" id="hubSearch" type="search" placeholder="Search entries, tracks, stacks…" autocomplete="off">
-      <span class="hub-count num" id="hubCount"></span>
-    </div>
-
-    <div class="flagship" id="flagship">
-      <div class="flagship-info">
-        <div>
-          <div class="track-head"><h2 class="flagship-title">AgentShield</h2><span class="cg-pill is-ok"><span class="cg-dot"></span>Live</span></div>
-          <div class="flagship-tag">Application Track · $3,599 MacBook Pro M5 Max</div>
+      <a class="exhibit" href="/openui/skyburn">
+        <div class="art sky" aria-hidden="true">
+          <svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <radialGradient id="hb-ocean" cx="42%" cy="36%" r="72%">
+                <stop offset="0%" stop-color="#2a4a8f"/><stop offset="60%" stop-color="#16264f"/><stop offset="100%" stop-color="#0a1430"/>
+              </radialGradient>
+              <radialGradient id="hb-limb" cx="50%" cy="50%" r="50%">
+                <stop offset="82%" stop-color="rgba(147,173,255,0)"/><stop offset="97%" stop-color="rgba(147,173,255,.28)"/><stop offset="100%" stop-color="rgba(147,173,255,0)"/>
+              </radialGradient>
+            </defs>
+            <circle cx="160" cy="108" r="72" fill="url(#hb-ocean)"/>
+            <g fill="none" stroke="rgba(147,173,255,.30)" stroke-width=".7">
+              <ellipse cx="160" cy="108" rx="72" ry="20"/>
+              <ellipse cx="160" cy="108" rx="72" ry="46"/>
+              <ellipse cx="160" cy="108" rx="24" ry="72"/>
+              <ellipse cx="160" cy="108" rx="50" ry="72"/>
+              <line x1="88" y1="108" x2="232" y2="108"/>
+            </g>
+            <g fill="rgba(96,132,220,.34)" stroke="rgba(147,173,255,.5)" stroke-width=".6">
+              <path d="M128 66c10-6 26-8 34-2s8 14-2 18-28 2-34-4-4-8 2-12z"/>
+              <path d="M170 116c8-4 20-2 24 4s0 14-10 16-20-4-22-10 2-8 8-10z"/>
+              <path d="M120 120c6-3 14-1 16 4s-2 10-9 11-13-3-13-8 2-6 6-7z"/>
+            </g>
+            <circle cx="160" cy="108" r="72" fill="url(#hb-limb)"/>
+            <ellipse class="orbit-path" cx="160" cy="108" rx="104" ry="38" fill="none" stroke="#e8b83a" stroke-width="1.4" stroke-dasharray="5 7" transform="rotate(-18 160 108)"/>
+            <g transform="rotate(-18 160 108)">
+              <rect x="256" y="98" width="8" height="6" rx="1" fill="#e8b83a"/>
+              <line x1="252" y1="101" x2="256" y2="101" stroke="#e8b83a" stroke-width="1"/>
+              <line x1="264" y1="101" x2="268" y2="101" stroke="#e8b83a" stroke-width="1"/>
+            </g>
+            <circle cx="122" cy="88" r="2.2" fill="#34d399"/>
+            <circle cx="122" cy="88" r="5" fill="none" stroke="rgba(52,211,153,.5)" stroke-width=".8"/>
+          </svg>
         </div>
-        <p class="flagship-desc">The zero-chat AI agent firewall. Fire spoof &amp; drain attacks at a live 4-gate server pipeline — every shot blocked on-chain, stamped and HMAC-signed. Never a chat thread.</p>
-        <div class="flagship-badges">
-          <span class="cg-pill is-gold">4-Gate HMAC Firewall</span>
-          <span class="cg-pill">6 Live On-Chain Proofs</span>
-          <span class="cg-pill">Burn-The-Chat Compare</span>
-          <span class="cg-pill">EU AI Act Hash-Chained Audit</span>
+        <div class="caption">
+          <small>01 / Wildcard</small>
+          <h2>SkyBurn</h2>
+          <p>Lock onto a flight or follow the ISS.</p>
+          <span class="go">Open cockpit →</span>
         </div>
-        <div class="flagship-live" id="flagshipLive"><span>probing live API…</span></div>
-        <div class="flagship-cta">
-          <a class="cg-btn cg-btn-primary" href="/openui/agentshield">Launch AgentShield →</a>
-          <a class="cg-btn cg-btn-ghost" href="/api/openui/agentshield/health" target="_blank" rel="noopener">Live health ↗</a>
+      </a>
+
+      <a class="exhibit" href="/openui/agentshield">
+        <div class="art shield" aria-hidden="true">
+          <svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <radialGradient id="hb-shglow" cx="50%" cy="42%" r="55%">
+                <stop offset="0%" stop-color="rgba(52,211,153,.30)"/><stop offset="100%" stop-color="rgba(52,211,153,0)"/>
+              </radialGradient>
+            </defs>
+            <rect width="320" height="200" fill="url(#hb-shglow)"/>
+            <g fill="none" stroke-width="1.3">
+              <path class="trace" d="M18 60h52c14 0 18 8 30 8h24" stroke="rgba(52,211,153,.55)" stroke-dasharray="4 6"/>
+              <path class="trace" d="M18 108h70c12 0 16-6 28-6h10" stroke="rgba(52,211,153,.4)" stroke-dasharray="4 6" style="animation-delay:-1.6s"/>
+              <path class="trace" d="M18 156h46c16 0 20-10 32-10h26" stroke="rgba(52,211,153,.3)" stroke-dasharray="4 6" style="animation-delay:-3.2s"/>
+            </g>
+            <g transform="translate(160,100)">
+              <path d="M0-62c20 0 34 7 40 9v36c0 30-18 43-40 53-22-10-40-23-40-53v-36c6-2 20-9 40-9z" fill="rgba(52,211,153,.10)" stroke="#34d399" stroke-width="1.6"/>
+              <path d="M0-50c16 0 27 6 32 8v29c0 24-14 35-32 43-18-8-32-19-32-43v-29c5-2 16-8 32-8z" fill="none" stroke="rgba(52,211,153,.4)" stroke-width=".9"/>
+              <path d="M0-38c12 0 20 4 24 6v22c0 19-11 27-24 33-13-6-24-14-24-33v-22c4-2 12-6 24-6z" fill="none" stroke="rgba(52,211,153,.25)" stroke-width=".7"/>
+              <path d="M-13 2l9 9 18-18" fill="none" stroke="#e8b83a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </g>
+            <circle cx="18" cy="60" r="2.5" fill="#34d399"/>
+            <circle cx="18" cy="108" r="2.5" fill="#34d399" opacity=".7"/>
+            <circle cx="18" cy="156" r="2.5" fill="#34d399" opacity=".5"/>
+          </svg>
         </div>
-      </div>
-      <div class="openui-term" aria-label="Live OpenUI Lang 1.0 preview">
-        <div class="openui-term-head"><span class="dot3"></span><span class="dot3"></span><span class="dot3"></span><span style="margin-inline-start:6px">streamed openui-lang 1.0 · live preview</span><span class="term-tabs"><button class="term-tab on" data-term="agentshield">AgentShield</button><button class="term-tab" data-term="skyburn">SkyBurn</button><button class="term-tab" data-term="godot">openui-godot</button></span></div>
-        <pre class="openui-term-src" id="termSrc"></pre>
-        <div class="openui-term-foot"><span>0 chat bubbles</span><span>0 parse errors</span><span id="termStmt">… statements</span></div>
-      </div>
+        <div class="caption">
+          <small>02 / Application</small>
+          <h2>AgentShield</h2>
+          <p>Spot the wrong payee before an agent pays.</p>
+          <span class="go">Review payment →</span>
+        </div>
+      </a>
+
+      <a class="exhibit" href="/openui/godot">
+        <div class="art cube" aria-hidden="true">
+          <svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <linearGradient id="hb-plane" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="rgba(232,184,58,.16)"/><stop offset="100%" stop-color="rgba(232,184,58,0)"/>
+              </linearGradient>
+            </defs>
+            <ellipse cx="160" cy="152" rx="110" ry="14" fill="url(#hb-plane)"/>
+            <g class="cube-float">
+              <g transform="translate(160,88)" fill="none" stroke="#e8b83a" stroke-width="1.1">
+                <path d="M0-34l30 17v34L0 34l-30-17v-34z" stroke-width="1.5"/>
+                <path d="M0-34v34M-30-17L0 0l30-17M0 34V0" opacity=".8"/>
+                <path d="M-15-25.5L15-8.5M15-25.5L-15-8.5" opacity=".45" stroke-width=".7"/>
+                <path d="M-15 25.5L-30 17M15 25.5L30 17" opacity=".45" stroke-width=".7"/>
+              </g>
+              <circle cx="160" cy="54" r="2" fill="#e8b83a"/>
+            </g>
+            <g transform="translate(160,158) scale(1,-0.42)" opacity=".22" fill="none" stroke="#e8b83a" stroke-width="1">
+              <path d="M0-34l30 17v34L0 34l-30-17v-34z"/>
+              <path d="M0-34v34M-30-17L0 0l30-17"/>
+            </g>
+            <g fill="rgba(232,184,58,.5)">
+              <circle cx="60" cy="40" r=".9"/><circle cx="90" cy="24" r=".7"/><circle cx="250" cy="36" r=".9"/><circle cx="270" cy="66" r=".7"/><circle cx="40" cy="80" r=".7"/>
+            </g>
+          </svg>
+        </div>
+        <div class="caption">
+          <small>03 / Renderer</small>
+          <h2>openui-godot</h2>
+          <p>Control a 3D world from one UI stream.</p>
+          <span class="go">Explore renderer →</span>
+        </div>
+      </a>
+
     </div>
 
-    <div class="track-grid is-trio" id="grid"></div>
-    <div class="hub-empty" id="hubEmpty" hidden>No entries match this filter. Try clearing the search.</div>
+    <div class="hub-repos">
+      <a href="https://github.com/DrDanielGrace/skyburn" target="_blank" rel="noopener">SkyBurn source ↗</a>
+      <a href="https://github.com/DrDanielGrace/agentshield" target="_blank" rel="noopener">AgentShield source ↗</a>
+      <a href="https://github.com/DrDanielGrace/openui-godot" target="_blank" rel="noopener">openui-godot source ↗</a>
+    </div>
 
     <footer class="cg-foot">
       <span>creative grace · /openui showcase</span>
@@ -201,209 +225,5 @@
   </div></main>
 </div>
 <script src="/openui/assets/cg-shell.js"></script>
-<script>
-(function(){
-  "use strict";
-  var esc = (window.CGShell && CGShell.esc) || function(s){return String(s==null?"":s);};
-
-  var entries=[
-    {
-      name:"SkyBurn",
-      tag:"Wildcard Track · $3,699 Apple Vision Pro M5",
-      tagTone:"cobalt",
-      status:"Live",
-      liveId:"skyburn",
-      description:"The sky as a working flight deck. 3D Earth · live ADS-B · TCAS voice · drone dispatch physics — click any plane or satellite, it answers in OpenUI Lang.",
-      prize:"$3,699 Apple Vision Pro M5",
-      href:"/openui/skyburn",
-      ctaLabel:"Launch SkyBurn →"
-    },
-    {
-      name:"openui-godot",
-      tag:"Renderer Track · $3,799 Mac Studio M5 Max",
-      tagTone:"emerald",
-      status:"Live",
-      description:"OpenUI Lang running inside Godot itself — pure GDScript, zero bridge. 95 native controls · 76/76 spec · a live holoscreen floating in 3D space you can click.",
-      prize:"$3,799 Mac Studio M5 Max",
-      href:"/openui/godot",
-      ctaLabel:"Explore openui-godot →"
-    },
-    {
-      name:"UE5 Live World Director",
-      tag:"Wildcard Stretch",
-      tagTone:"",
-      status:"Planned",
-      description:"In-world Unreal Engine 5 UMG holographic control terminals streamed by OpenUI Lang — walk up to a terminal inside the level and operate the build.",
-      prize:"Wildcard stretch goal",
-      href:null,
-      ctaLabel:"Planned"
-    }
-  ];
-
-  var flagshipEntry={
-    name:"AgentShield",tag:"Application Track",status:"Live",
-    description:"4-gate AI agent firewall — attack it live, every shot blocked on-chain",prize:"$3,599 MacBook Pro M5 Max"
-  };
-
-  var filter="all", query="";
-  var grid=document.getElementById("grid"), empty=document.getElementById("hubEmpty"), count=document.getElementById("hubCount");
-  var flagship=document.getElementById("flagship");
-
-  function matches(c){
-    if(filter!=="all"&&c.status!==filter)return false;
-    if(!query)return true;
-    return [c.name,c.tag,c.description,c.prize].join(" ").toLowerCase().indexOf(query)>-1;
-  }
-  function statusPill(c){
-    if(c.status==="Live")return '<span class="cg-pill is-ok"><span class="cg-dot"></span>Live</span>';
-    if(c.status==="Up Next")return '<span class="cg-pill is-gold">Up Next</span>';
-    return '<span class="cg-pill">Planned</span>';
-  }
-  function render(){
-    var cards=entries.filter(matches);
-    flagship.hidden=!matches(flagshipEntry);
-    grid.innerHTML=cards.map(function(c,i){
-      return '<article class="track-card" style="--stagger:'+i+'">'+
-        '<div class="track-head"><div><div class="track-name">'+esc(c.name)+'</div>'+
-          '<div class="track-tag '+esc(c.tagTone)+'">'+esc(c.tag)+'</div></div>'+statusPill(c)+'</div>'+
-        '<p class="track-desc">'+esc(c.description)+'</p>'+
-        '<div class="track-metrics">'+
-          '<span>Prize <b>'+esc(c.prize)+'</b></span>'+
-          (c.liveId?'<span class="track-live" id="liveStrip-'+esc(c.liveId)+'"><span class="cg-dot"></span>probing live telemetry…</span>':'')+
-        '</div>'+
-        '<div class="track-cta">'+
-          (c.href?'<a class="cg-btn cg-btn-primary" href="'+esc(c.href)+'">'+esc(c.ctaLabel)+'</a>':'<span class="cg-chip" style="cursor:default">'+esc(c.ctaLabel)+'</span>')+
-        '</div>'+
-      '</article>';
-    }).join("");
-    empty.hidden=cards.length>0||!flagship.hidden;
-    count.textContent=(cards.length+(flagship.hidden?0:1))+" of "+(entries.length+1)+" entries";
-  }
-  render();
-
-  document.getElementById("hubFilters").addEventListener("click",function(ev){
-    var b=ev.target.closest(".cg-fp");if(!b)return;
-    filter=b.getAttribute("data-f");
-    this.querySelectorAll(".cg-fp").forEach(function(x){x.classList.toggle("is-on",x===b);});
-    render();
-  });
-  document.getElementById("hubSearch").addEventListener("input",function(ev){
-    query=ev.target.value.trim().toLowerCase();render();
-  });
-
-  /* ---------- live AgentShield probe ---------- */
-  function probeAgentShield(){
-    var strip=document.getElementById("flagshipLive");
-    fetch("/api/openui/agentshield/health",{cache:"no-store"})
-      .then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.json();})
-      .then(function(h){
-        var up=h.upstream||{};
-        if(strip){
-          strip.innerHTML=
-            '<span>concordium <b>#'+esc(up.concordiumToken||"—")+'</b></span>'+
-            '<span>qday block <b>'+esc(up.qdayBlock||"—")+'</b></span>'+
-            '<span>audit <b>'+esc(up.auditEntries||"—")+' entries</b></span>'+
-            '<span>rss <b>'+esc(h.rssMB)+' MB</b></span>'+
-            '<span>4-gate protocol <b>armed</b></span>';
-        }
-        var liveTxt=document.getElementById("hubLiveText");
-        if(liveTxt)liveTxt.textContent="AgentShield live · "+(h.mode||"synthesizer");
-        var kc=document.getElementById("kpiChains");
-        if(kc&&h.upstream){
-          var n=[h.upstream.concordiumLive,h.upstream.qdayLive,h.upstream.juryLive].filter(Boolean).length;
-          kc.textContent=n+"/3";
-        }
-      })
-      .catch(function(){
-        if(strip)strip.innerHTML='<span>probe failed — app may be offline</span>';
-        var t=document.getElementById("hubLiveText");if(t)t.textContent="AgentShield probe failed";
-      });
-  }
-  probeAgentShield();
-  setInterval(probeAgentShield,15000);
-
-  /* ---------- live SkyBurn probe ---------- */
-  function probeSkyBurn(){
-    var strip=document.getElementById("liveStrip-skyburn");
-    if(!strip)return;
-    fetch("/api/openui/skyburn/health",{cache:"no-store"})
-      .then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.json();})
-      .then(function(h){
-        var up=h.upstream||{};
-        var iss=(up.satellites||[]).filter(function(s){return /ISS/.test(s.name||"")})[0];
-        strip.innerHTML=
-          '<span class="cg-dot"></span>'+
-          '<b>'+esc(up.aircraft!=null?up.aircraft:"—")+' live aircraft</b> · '+
-          'ISS <b>'+esc(iss?Math.round(iss.altKm)+" km":"—")+'</b> · '+
-          'rss <b>'+esc(h.rssMB)+' MB</b>';
-      })
-      .catch(function(){
-        strip.innerHTML='<span>probe failed — app may be offline</span>';
-      });
-  }
-  probeSkyBurn();
-  setInterval(probeSkyBurn,15000);
-
-  /* ---------- OpenUI Lang preview terminal ---------- */
-  var TERM_SETS={
-  agentshield:[
-    ['root',' = ','ShieldDeck','(','"AgentShield — 4-Gate AI Firewall"',', ','"try to break it"',', ','"audit"',', [verdict, arena, metrics, identity, auditlog])'],
-    ['arena',' = ','FirewallArena','(','"@creativegrace"',', ','"@creativegracex"',')'],
-    ['verdict',' = ','VerdictBanner','(','"ALLOW"',', ','96',', ','"CIS-8004 identity verified"',', ','"badge · card hash · owner on-chain"',')'],
-    ['wb',' = ','ProtocolGateWorkbench','(','"@creativegrace"',', ','"@creativegracex"',', ','$amount',', ','$perTx',', ','$daily',', ','$total',', ','$cop',', ','$pq',')'],
-    ['ks',' = ','KillSwitchConsole','(','$armed',', ','$revoked',', ','"2"',', ','"0xc80269…"',')']
-  ],
-  skyburn:[
-    ['root',' = ','CockpitDeck','(','"SkyBurn — LHR Live Glass Cockpit"',', ','"real ADS-B · SGP4 orbits · zero chat"',', ','"hud"',', ','"LHR"',', [banner, strip, radar, globe])'],
-    ['radar',' = ','TacticalRadarCanvas','(','"London Heathrow"',', ','51.47',', ','-0.4543',', ','120',', ','14',', ','200',', ','"ISS (ZARYA) 431 km"',')'],
-    ['globe',' = ','OrbitalGlobe3D','(','"London Heathrow"',', ','51.47',', ','-0.4543',', ','"LHR"',', ','"[{name,lat,lon,track…}]"',')'],
-    ['lockcard',' = ','AircraftLockCard','(','"BAW59"',', ','"B77W"',', ','35000',', ','480',', ','270',', ','12.4',', ','300',', ','"CLEAR"',')'],
-    ['pfd',' = ','ArtificialHorizonPFD','(','$wind',', ','$altitude',', ','$payload',', ','14',', ','90',')']
-  ],
-  godot:[
-    ['$sun_elevation',' = ','35'],
-    ['$thruster_power',' = ','35'],
-    ['root',' = ','Stack','(','['],
-    ['  ','Card','(','"ORBITAL STATION"',', ['],
-    ['    ','Slider','(','"Reactor Power"',', ','0',', ','100',', ','1',', ','$thruster_power',')'],
-    ['    ','Button','(','"Red Alert"',', ','@SetAlertMode','(','"red"',')',')'],
-    ['  ','])'],
-    ['])']
-  ]
-  };
-  var TERM_LINES=TERM_SETS.agentshield;
-  var termSrc=document.getElementById("termSrc");
-  var escHtml=function(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;");};
-  function tokHtml(tok){
-    if(/^"/.test(tok))return '<span class="t-str">'+escHtml(tok)+'</span>';
-    if(/^\$/.test(tok))return '<span class="t-var">'+escHtml(tok)+'</span>';
-    if(/^@/.test(tok))return '<span class="t-act">'+escHtml(tok)+'</span>';
-    if(/^[A-Z]/.test(tok))return '<span class="t-comp">'+escHtml(tok)+'</span>';
-    if(/^\d/.test(tok))return '<span class="t-num">'+escHtml(tok)+'</span>';
-    return escHtml(tok);
-  }
-  var li=0;
-  document.querySelectorAll(".term-tab").forEach(function(btn){
-    btn.addEventListener("click",function(){
-      document.querySelectorAll(".term-tab").forEach(function(b){b.classList.remove("on");});
-      btn.classList.add("on");
-      TERM_LINES=TERM_SETS[btn.dataset.term]||TERM_SETS.agentshield;
-      li=0;termSrc.innerHTML="";
-    });
-  });
-  function typeTerm(){
-    if(li>=TERM_LINES.length){li=0;termSrc.innerHTML="";}
-    var html=TERM_LINES[li].map(tokHtml).join("");
-    var caret=termSrc.querySelector(".openui-caret");
-    if(caret)caret.remove();
-    termSrc.innerHTML+=html+'\n<span class="openui-caret"></span>';
-    li++;
-    var el=document.getElementById("termStmt");
-    if(el)el.textContent=(li)+" statement"+(li===1?"":"s")+" · still streaming";
-    setTimeout(typeTerm, li>=TERM_LINES.length?2600:620);
-  }
-  typeTerm();
-})();
-</script>
 </body>
 </html>

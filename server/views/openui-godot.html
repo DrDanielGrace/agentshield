@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="openui-godot — 100% pure GDScript OpenUI Lang 1.0 engine + native Godot 4 renderer. Zero bridge, zero WebView. 76/76 official conformance · 95 native components · 73 builtins.">
+<meta name="description" content="openui-godot — pure GDScript OpenUI Lang 1.0 engine with a native Godot 4 renderer. Zero bridge, zero WebView.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Creative Grace">
 <meta property="og:title" content="openui-godot — Pure GDScript OpenUI Lang 1.0 Renderer">
-<meta property="og:description" content="Streaming OpenUI Lang into real Godot 4 Controls and a diegetic 3D holoscreen. 76/76 official conformance · 95 native components · 73 builtins · 100% stream final-state equality vs @openuidev/lang-core 1.3.0.">
+<meta property="og:description" content="Streaming OpenUI Lang into real Godot 4 Controls and a diegetic 3D holoscreen — pure GDScript, zero bridge.">
 <meta property="og:image" content="https://hackathon.creativegrace.tech/openui/assets/godot/1_planet_midnight.png">
 <title>openui-godot · Pure GDScript OpenUI Lang 1.0 Renderer — Creative Grace</title>
 <link rel="icon" href="/openui/assets/favicon.svg" type="image/svg+xml">
@@ -25,131 +25,72 @@
 <link rel="stylesheet" href="/openui/assets/cg-shell.css">
 <style>
   html,body{overflow-x:clip;max-width:100vw}
-  .gd-pills{display:flex;gap:8px;flex-wrap:wrap;margin-block-start:14px}
-  .gd-hero-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:start}
-  .gd-hero-grid>*{min-width:0}
-  @media (max-width:980px){.gd-hero-grid{grid-template-columns:1fr}}
-  .gd-feature{
-    position:relative;border-radius:18px;overflow:hidden;cursor:zoom-in;
-    border:1px solid var(--border);box-shadow:var(--shadow-card);
-    background:var(--inset,#090C13);margin:0;
-  }
-  .gd-feature img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover}
-  .gd-feature figcaption{
-    position:absolute;inset-inline:0;inset-block-end:0;padding:12px 16px;
-    background:linear-gradient(transparent,rgba(6,8,13,.92));
-    font-family:"JetBrains Mono",monospace;font-size:11px;color:#CFD7E7;letter-spacing:.02em;
-  }
-  .gd-duo{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-  @media (max-width:720px){.gd-duo{grid-template-columns:1fr}}
-  .gd-card{
-    border-radius:16px;overflow:hidden;cursor:zoom-in;margin:0;
-    background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow-card);
-    transition:border-color .18s ease,transform .18s ease;
-  }
-  .gd-card:hover{border-color:var(--border-strong);transform:translateY(-2px)}
-  .gd-card img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top}
-  .gd-card figcaption{
-    padding:12px 16px;font-family:"JetBrains Mono",monospace;font-size:11px;
-    color:var(--text-muted);border-block-start:1px solid var(--border);
-  }
-  .gd-panel{
-    background:var(--surface);border:1px solid var(--border);border-radius:18px;
-    box-shadow:var(--shadow-card);padding:22px;
-  }
-  .gd-panel h3{font-family:"Bricolage Grotesque",sans-serif;font-size:16px;font-weight:700;margin:0 0 6px}
-  .gd-panel p{color:var(--text-muted);font-size:13.5px;margin:0 0 14px}
-  .gd-code{
-    overflow-x:auto;max-width:100%;
-    display:block;background:var(--inset,#090C13);border:1px solid var(--border);
-    border-radius:12px;padding:14px 16px;
-    font-family:"JetBrains Mono",monospace;font-size:12px;line-height:1.65;color:var(--text-secondary);
-    white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 14px;
-  }
-  pre.gd-code,.gd-pre{white-space:pre;overflow-x:auto}
-  .gd-code:last-child{margin-bottom:0}
-  .gd-grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-block-start:18px}
-  @media (max-width:980px){.gd-grid2{grid-template-columns:1fr}}
-  .gd-lightbox{
-    position:fixed;inset:0;z-index:200;display:none;place-items:center;
-    background:rgba(4,6,11,.9);backdrop-filter:blur(6px);cursor:zoom-out;padding:24px;
-  }
-  .gd-lightbox.is-open{display:grid}
-  .gd-lightbox img{max-width:min(1200px,94vw);max-height:88vh;border-radius:14px;border:1px solid var(--border-strong)}
-  .t-k{color:var(--accent)} .t-s{color:var(--ok)} .t-c{color:var(--text-muted)} .t-v{color:var(--gold)} .t-n{color:var(--warn)}
+  .gd-compact-hero{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-block:4px 14px}
+  .gd-compact-hero h1{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:clamp(24px,3.4vw,34px);letter-spacing:-.02em;margin:0}
+  .gd-compact-hero .sub{color:var(--text-muted);font-size:13.5px}
+  .gd-compact-hero nav{margin-inline-start:auto;display:flex;gap:8px;flex-wrap:wrap}
+  .gd-compact-hero nav a{display:inline-flex;align-items:center;min-height:38px;padding-inline:13px;border:1px solid var(--border);border-radius:999px;font-size:12.5px;font-weight:600;color:var(--text);text-decoration:none;background:var(--surface)}
+  .gd-compact-hero nav a:hover{border-color:var(--accent-border);color:var(--accent)}
 
-  /* ---------- overflow hardening: nothing may exceed the viewport ---------- */
-  .gd-duo>*,.gd-grid2>*,.gd-panel,.gd-card,.cg-canvas,.cg-main{min-width:0;max-width:100%;box-sizing:border-box}
-  pre,code{max-width:100%;box-sizing:border-box}
-  .gd-grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-block-start:18px}
-  .gd-grid2>*{min-width:0}
-  /* ---------- big stat tiles ---------- */
-  .gd-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-block-start:18px}
-  .gd-stat{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 16px;min-width:0}
-  .gd-stat b{display:block;font-family:"JetBrains Mono",monospace;font-size:24px;font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums}
-  .gd-stat span{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--text-muted)}
-  /* ---------- copy pill ---------- */
-  .gd-copy{
-    display:inline-flex;align-items:center;gap:8px;cursor:pointer;border:1px solid var(--border-strong);
-    background:var(--inset,#090C13);border-radius:999px;padding:9px 16px;color:var(--text);
-    font-family:"JetBrains Mono",monospace;font-size:12.5px;transition:border-color .15s,transform .15s;
-    max-width:100%;box-sizing:border-box;
-  }
-  .gd-copy:hover{border-color:var(--accent);transform:translateY(-1px)}
-  /* ---------- mini planet studio playground ---------- */
-  .gd-play{
-    margin-block-start:18px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:0;
-    border:1px solid var(--border);border-radius:20px;overflow:hidden;background:var(--surface);
-    box-shadow:var(--shadow-card);
-  }
-  .gd-play>*{min-width:0;box-sizing:border-box}
+  .gd-viewtabs{display:inline-flex;gap:4px;padding:4px;background:var(--bg-deep);border:1px solid var(--border);border-radius:11px;margin-block-end:10px}
+  .gd-viewtab{appearance:none;border:1px solid transparent;background:transparent;color:var(--text-secondary);font:600 12.5px "Schibsted Grotesk",sans-serif;border-radius:8px;padding:8px 14px;min-height:40px;cursor:pointer}
+  .gd-viewtab.on{background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent)}
+  .gd-disclosure{font-size:11.5px;color:var(--text-muted);margin-block:0 10px}
+
+  .gd-play{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);border:1px solid var(--border);border-radius:20px;overflow:hidden;background:var(--surface);box-shadow:var(--shadow-card)}
   @media (max-width:900px){.gd-play{grid-template-columns:1fr}}
-  .gd-stage{position:relative;min-height:380px;background:#04060D}
-  .gd-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-  .gd-holo{
-    position:absolute;top:14px;right:14px;width:min(210px,44%);border-radius:12px;padding:10px 12px;
-    font-family:"JetBrains Mono",monospace;font-size:10.5px;line-height:1.6;pointer-events:none;
-    border:1px solid rgba(147,173,255,.55);background:rgba(9,13,26,.78);color:#BFD0FF;
-    box-shadow:0 0 22px rgba(83,125,255,.35),inset 0 0 18px rgba(83,125,255,.12);
-    backdrop-filter:blur(3px);transition:border-color .3s,color .3s,background .3s;
-  }
-  .gd-holo.paper{border-color:rgba(151,106,31,.6);background:rgba(255,250,238,.86);color:#5B4636;box-shadow:0 0 22px rgba(190,150,60,.3)}
-  .gd-holo.emerald{border-color:rgba(52,211,153,.55);background:rgba(4,20,14,.8);color:#9FF0CD;box-shadow:0 0 22px rgba(52,211,153,.3)}
-  .gd-holo .hh{font-weight:600;letter-spacing:.08em;font-size:9.5px;opacity:.75;margin-block-end:4px}
-  .gd-holo .hv{color:var(--gold,#FFD466);font-weight:600}
-  .gd-holo.paper .hv{color:#976A1F}
-  .gd-holo.emerald .hv{color:#FFD466}
-  .gd-controls{padding:16px 18px;display:flex;flex-direction:column;gap:12px;border-inline-start:1px solid var(--border)}
+  .gd-stage{position:relative;min-height:300px;background:#05070F}
+  .gd-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
+  .gd-holo{position:absolute;top:12px;inset-inline-end:12px;background:rgba(4,8,18,.72);border:1px solid rgba(126,164,255,.28);border-radius:10px;padding:8px 11px;font-family:"JetBrains Mono",monospace;font-size:10px;line-height:1.7;color:#9FB4E8;backdrop-filter:blur(3px);pointer-events:none}
+  .gd-holo .hh{color:#E8B83A;font-weight:600;letter-spacing:.1em}
+  .gd-holo .hv{color:#DFE8FF;font-weight:600}
+  .gd-native{display:none;width:100%;min-height:300px;object-fit:cover}
+  .gd-play.native{display:block}
+  .gd-play.native .gd-controls{display:none}
+  .gd-play.native .gd-native{object-fit:contain;min-height:0;width:100%;height:auto;max-height:70vh}
+  .gd-play.native .gd-native{display:block}
+  .gd-play.native .gd-stage{display:none}
+  .gd-controls{padding:16px 18px;display:flex;flex-direction:column;gap:14px;border-inline-start:1px solid var(--border);min-width:0}
   @media (max-width:900px){.gd-controls{border-inline-start:none;border-block-start:1px solid var(--border)}}
-  .gd-ctl-label{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted)}
-  .gd-themes{display:flex;gap:8px;flex-wrap:wrap}
-  .gd-theme-pill{
-    cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--text);
-    border-radius:999px;padding:6px 13px;font-size:12px;font-weight:600;transition:all .15s;
-  }
-  .gd-theme-pill.on{border-color:var(--accent);background:rgba(83,125,255,.14);color:var(--accent)}
-  .gd-slider-row{display:flex;align-items:center;gap:10px}
+  .gd-ctl-label{font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-muted)}
+  .gd-themes{display:flex;gap:6px;flex-wrap:wrap}
+  .gd-theme-pill{appearance:none;border:1px solid var(--border);background:transparent;color:var(--text-secondary);font:600 11.5px "Schibsted Grotesk",sans-serif;border-radius:999px;padding:7px 13px;min-height:38px;cursor:pointer}
+  .gd-theme-pill.on{border-color:var(--accent-border);color:var(--accent);background:var(--accent-soft)}
+  .gd-slider-row{display:flex;align-items:center;gap:10px;margin-block:6px}
   .gd-slider-row label{font-family:"JetBrains Mono",monospace;font-size:11px;width:98px;flex-shrink:0;color:var(--text-secondary)}
   .gd-slider-row input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:22px}
   .gd-slider-row output{font-family:"JetBrains Mono",monospace;font-size:11px;width:44px;text-align:right;color:var(--gold);font-variant-numeric:tabular-nums}
   .gd-pads{display:flex;gap:8px;flex-wrap:wrap}
-  .gd-pad{
-    cursor:pointer;border:none;border-radius:12px;padding:11px 14px;font-size:12.5px;font-weight:700;
-    color:#fff;flex:1;min-width:96px;transition:transform .12s,box-shadow .12s;box-shadow:0 2px 0 rgba(0,0,0,.35);
-  }
-  .gd-pad:active{transform:translateY(2px);box-shadow:0 0 0 rgba(0,0,0,.35)}
-  .gd-pad.alert{background:linear-gradient(160deg,#B3302A,#7E1F1B)}
-  .gd-pad.alert.on{box-shadow:0 0 18px rgba(230,60,50,.65);outline:2px solid rgba(230,60,50,.7)}
-  .gd-pad.party{background:linear-gradient(160deg,#8A5AD0,#5B34A3)}
-  .gd-pad.replay{background:linear-gradient(160deg,#3557B7,#22397E)}
-  .gd-stream{
-    background:var(--inset,#090C13);border:1px solid var(--border);border-radius:12px;
-    padding:10px 12px;font-family:"JetBrains Mono",monospace;font-size:10.5px;line-height:1.65;
-    color:var(--text-secondary);white-space:pre;overflow-x:auto;min-height:98px;max-height:150px;overflow-y:auto;
-    max-width:100%;box-sizing:border-box;
-  }
-  .gd-stream .cursor{display:inline-block;width:7px;height:12px;background:var(--accent);vertical-align:-2px;animation:gd-blink 1s steps(2) infinite}
-  @keyframes gd-blink{50%{opacity:0}}
+  .gd-pad{appearance:none;border:1px solid var(--border);border-radius:11px;background:var(--surface-subtle);color:var(--text);font:600 12px "Schibsted Grotesk",sans-serif;padding:9px 13px;min-height:44px;cursor:pointer;transition:border-color .15s ease}
+  .gd-pad:hover{border-color:var(--border-strong)}
+  .gd-pad.alert.on{border-color:rgba(255,80,70,.6);color:#FF6050;background:rgba(210,30,30,.1)}
+  .gd-pad.replay{border-color:var(--accent-border);color:var(--accent)}
+  .gd-stream{background:var(--bg-deep);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-family:"JetBrains Mono",monospace;font-size:10.5px;line-height:1.65;color:var(--text-secondary);max-height:150px;overflow-y:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+
+  .gd-evidence{display:flex;gap:18px;flex-wrap:wrap;align-items:baseline;margin-block:18px;padding:13px 18px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+  .gd-evidence b{font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--text);font-weight:600}
+  .gd-evidence span{font-size:11.5px;color:var(--text-muted);margin-inline-start:5px}
+  .gd-evidence a{margin-inline-start:auto;font-size:12px;color:var(--accent);text-decoration:none}
+  .gd-evidence a:hover{text-decoration:underline}
+
+  .gd-hero-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+  .gd-duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+  @media (max-width:820px){.gd-hero-grid,.gd-duo{grid-template-columns:1fr}}
+  .gd-feature,.gd-card{margin:0;border:1px solid var(--border);border-radius:16px;overflow:hidden;background:var(--surface);cursor:zoom-in}
+  .gd-feature img,.gd-card img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
+  .gd-feature figcaption,.gd-card figcaption{padding:9px 13px;font-size:11.5px;color:var(--text-muted)}
+  .gd-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-block-start:18px}
+  @media (max-width:820px){.gd-grid2{grid-template-columns:1fr}}
+  .gd-panel{border:1px solid var(--border);border-radius:16px;background:var(--surface);padding:18px 20px}
+  .gd-panel h3{font-family:"Bricolage Grotesque",sans-serif;font-size:16px;margin:0 0 10px}
+  .gd-code{display:block;background:var(--bg-deep);border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-family:"JetBrains Mono",monospace;font-size:11px;line-height:1.75;color:var(--text-secondary);white-space:pre-wrap;overflow-wrap:anywhere}
+  .gd-copy{appearance:none;border:1px solid var(--accent-border);background:var(--accent-soft);color:var(--accent);font:600 12px "Schibsted Grotesk",sans-serif;border-radius:999px;padding:8px 14px;min-height:38px;cursor:pointer}
+  .t-v{color:var(--gold)} .t-c{color:var(--text-muted)}
+  .gd-lightbox{position:fixed;inset:0;background:rgba(3,6,14,.9);display:none;place-items:center;z-index:90;cursor:zoom-out}
+  .gd-lightbox.is-open{display:grid}
+  .gd-lightbox img{max-width:min(1200px,94vw);max-height:88vh;border-radius:14px;border:1px solid var(--border-strong)}
+  .gd-feature img,.gd-card img,.gd-panel,.gd-play,.cg-canvas{min-width:0;max-width:100%;box-sizing:border-box}
+  @media (max-width:520px){.gd-stage{min-height:230px}.gd-compact-hero h1{font-size:23px}}
 </style>
 </head>
 <body>
@@ -159,117 +100,108 @@
   <header class="cg-topbar" id="cgTopbar"></header>
   <main class="cg-main"><div class="cg-canvas">
 
-    <div class="cg-hero">
-      <div>
-        <div class="cg-eyebrow">Renderer Track · $3,799 Mac Studio M5 Max</div>
-        <h1 class="cg-title">openui-godot</h1>
-        <p class="cg-sub">Pure GDScript OpenUI Lang 1.0 — streaming AI UI into real Godot 4 controls and a live in-world 3D holoscreen. Zero bridge.</p>
-        <div class="gd-pills">
-          <span class="cg-pill is-ok"><span class="cg-dot"></span>Live</span>
-          <span class="cg-pill">76/76 Spec (64 L1 + 12 L2)</span>
-          <span class="cg-pill">95 Native Controls</span>
-          <span class="cg-pill">73 Builtins · 101/101</span>
-          <span class="cg-pill">30/30 UI Smoke</span>
-          <span class="cg-pill">100% Stream Final-State Parity</span>
-          <span class="cg-pill is-gold">Zero Bridge</span>
-        </div>
-      </div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-        <a class="cg-pill is-accent" href="/openui">← All Burn The Chat entries</a>
-        <a class="cg-pill" href="https://github.com/DrDanielGrace/openui-godot" target="_blank" rel="noopener">GitHub ↗</a>
-      </div>
+    <div class="gd-compact-hero">
+      <h1>openui-godot</h1>
+      <span class="sub">Native Godot 4 renderer</span>
+      <nav>
+        <a href="#gd-install">Run locally</a>
+        <a href="https://github.com/DrDanielGrace/openui-godot" target="_blank" rel="noopener">GitHub ↗</a>
+      </nav>
     </div>
 
-    <!-- Interactive Mini Planet Studio — vanilla canvas, zero deps -->
+    <div class="gd-viewtabs" aria-label="Preview mode">
+      <button class="gd-viewtab on" id="gdTabWeb" aria-pressed="true">Web preview</button>
+      <button class="gd-viewtab" id="gdTabNative" aria-pressed="false">Native capture</button>
+    </div>
+    <p class="gd-disclosure" id="gdDisclosure">Canvas preview · Run Godot for the native renderer</p>
+
     <div class="gd-play" id="gdPlay">
       <div class="gd-stage">
-        <canvas id="gdCanvas"></canvas>
+        <canvas id="gdCanvas" aria-label="Interactive stylized gas giant preview"></canvas>
         <div class="gd-holo" id="gdHolo">
-          <div class="hh">ORBITAL STATION · LIVE</div>
-          <div>sun <span class="hv" id="holoSun">35°</span> · sky <span class="hv" id="holoSky">sunset</span></div>
+          <div class="hh">ORBITAL STATION</div>
+          <div>sun <span class="hv" id="holoSun">8°</span> · sky <span class="hv" id="holoSky">sunset</span></div>
           <div>reactor <span class="hv" id="holoPwr">35%</span></div>
           <div>alert <span class="hv" id="holoAlert">normal</span></div>
         </div>
       </div>
+      <img class="gd-native" id="gdNative" src="/openui/assets/godot/1_planet_midnight.png" alt="Native Godot 4 render — 3D Planet Studio in the Midnight Flight Deck theme" loading="lazy">
       <div class="gd-controls">
         <div>
-          <div class="gd-ctl-label" style="margin-block-end:7px">Theme — instant hot-swap</div>
+          <div class="gd-ctl-label" style="margin-block-end:7px">Theme — hot-swap</div>
           <div class="gd-themes">
-            <button class="gd-theme-pill on" data-theme="midnight">◐ Midnight</button>
-            <button class="gd-theme-pill" data-theme="paper">☀ Paper</button>
-            <button class="gd-theme-pill" data-theme="emerald">◆ Emerald</button>
+            <button class="gd-theme-pill on" data-theme="midnight">Midnight</button>
+            <button class="gd-theme-pill" data-theme="paper">Paper</button>
+            <button class="gd-theme-pill" data-theme="emerald">Emerald</button>
           </div>
         </div>
         <div>
-          <div class="gd-ctl-label" style="margin-block-end:7px">Sky &amp; lighting</div>
+          <div class="gd-ctl-label" style="margin-block-end:4px">Sky &amp; lighting</div>
           <div class="gd-slider-row">
-            <label>Sun angle</label>
-            <input type="range" id="gdSun" min="-20" max="90" value="35" step="1">
-            <output id="gdSunOut">35°</output>
+            <label for="gdSun">Sun angle</label>
+            <input type="range" id="gdSun" min="-20" max="90" value="8" step="1" aria-label="Sun angle in degrees">
+            <output id="gdSunOut">8°</output>
           </div>
           <div class="gd-slider-row">
-            <label>Reactor power</label>
-            <input type="range" id="gdPwr" min="0" max="100" value="35" step="1">
+            <label for="gdPwr">Reactor power</label>
+            <input type="range" id="gdPwr" min="0" max="100" value="35" step="1" aria-label="Reactor power percent">
             <output id="gdPwrOut">35%</output>
           </div>
         </div>
         <div class="gd-pads">
-          <button class="gd-pad alert" id="gdAlert">🚨 Red Alert</button>
-          <button class="gd-pad party" id="gdParty">🎉 Celebrate</button>
-          <button class="gd-pad replay" id="gdReplay">▶ Replay Stream</button>
+          <button class="gd-pad alert" id="gdAlert" title="Red alert">Red alert</button>
+          <button class="gd-pad party" id="gdParty">Celebrate</button>
+          <button class="gd-pad replay" id="gdReplay">Replay sample</button>
         </div>
         <div>
-          <div class="gd-ctl-label" style="margin-block-end:6px">OpenUI Lang 1.0 — live</div>
+          <div class="gd-ctl-label" style="margin-block-end:6px">Sample OpenUI Lang</div>
           <div class="gd-stream" id="gdStream"></div>
         </div>
       </div>
     </div>
 
-    <!-- big stat tiles -->
-    <div class="gd-stats">
-      <div class="gd-stat"><b>95</b><span>Native Controls</span></div>
-      <div class="gd-stat"><b>76/76</b><span>Spec Conformance</span></div>
-      <div class="gd-stat"><b>73</b><span>Builtins · 101/101</span></div>
-      <div class="gd-stat"><b>0.22ms</b><span>Eval p50</span></div>
-      <div class="gd-stat"><b>100%</b><span>Stream Parity</span></div>
-      <div class="gd-stat"><b>0</b><span>Bridge</span></div>
+    <div class="gd-evidence">
+      <div><b>95</b><span>native components</span></div>
+      <div><b>76/76</b><span>spec checks</span></div>
+      <div><b>24/24</b><span>completed samples</span></div>
+      <div><b>98.3%</b><span>sampled pushes</span></div>
+      <a href="https://github.com/DrDanielGrace/openui-godot/blob/main/docs/STREAM_EQUALITY.md" target="_blank" rel="noopener">evidence ↗</a>
     </div>
 
-    <!-- retina gallery -->
-    <div class="gd-hero-grid" style="margin-block-start:18px">
-      <figure class="gd-feature" data-cap="3D Planet Studio — Midnight Flight Deck">
-        <img src="/openui/assets/godot/1_planet_midnight.png" alt="3D Planet Studio in Midnight Flight Deck theme — procedural shader planet, golden orbital ring, glowing in-world holoscreen" loading="eager">
-        <figcaption>1_planet_midnight.png — real Metal render</figcaption>
+    <div class="gd-hero-grid">
+      <figure class="gd-feature">
+        <img src="/openui/assets/godot/1_planet_midnight.png" alt="3D Planet Studio in the Midnight Flight Deck theme" loading="eager">
+        <figcaption>3D Planet Studio — Midnight Flight Deck, real Metal render</figcaption>
       </figure>
-      <figure class="gd-feature" data-cap="Warm Archival Paper — hot-swapped live, state preserved">
-        <img src="/openui/assets/godot/2_planet_paper.png" alt="3D Planet Studio hot-swapped into Warm Archival Paper theme" loading="lazy">
-        <figcaption>2_planet_paper.png — theme hot-swap, $state intact</figcaption>
+      <figure class="gd-feature">
+        <img src="/openui/assets/godot/2_planet_paper.png" alt="3D Planet Studio hot-swapped into the Warm Archival Paper theme" loading="lazy">
+        <figcaption>Warm Archival Paper — hot-swapped live, state preserved</figcaption>
       </figure>
     </div>
     <div class="gd-duo" style="margin-block-start:18px">
-      <figure class="gd-card" data-cap="Native SVG primitives + ScatterChart + Flashcard + Celebration">
-        <img src="/openui/assets/godot/3_charts_svg.png" alt="Vector and Fun tab with native SVG primitives, scatter chart, flashcard, confetti" loading="lazy">
-        <figcaption>3_charts_svg.png — native SVG + Scatter + Flashcard</figcaption>
+      <figure class="gd-card">
+        <img src="/openui/assets/godot/3_charts_svg.png" alt="Vector tab with native SVG primitives, scatter chart and flashcard" loading="lazy">
+        <figcaption>Native SVG primitives, ScatterChart and Flashcard</figcaption>
       </figure>
-      <figure class="gd-card" data-cap="RPG Merchant HUD — reactive credits at 60fps">
-        <img src="/openui/assets/godot/4_shop_hud.png" alt="Game Shop HUD preset with reactive credits and radar stat chart" loading="lazy">
-        <figcaption>4_shop_hud.png — reactive $credits · 60fps</figcaption>
+      <figure class="gd-card">
+        <img src="/openui/assets/godot/4_shop_hud.png" alt="Game shop HUD preset with reactive credits" loading="lazy">
+        <figcaption>RPG merchant HUD — reactive credits</figcaption>
       </figure>
     </div>
 
-    <!-- copy-paste quickstart -->
-    <div class="gd-grid2">
+    <div class="gd-grid2" id="gd-install">
       <div class="gd-panel">
-        <h3>Run it — one command</h3>
-        <p style="margin-block-end:12px"><button class="gd-copy" id="gdCopyCmd">⧉ Copy <b>&nbsp;./run-demo.sh</b></button></p>
+        <h3>Run it — Godot 4.8</h3>
+        <p style="margin-block-end:12px"><button class="gd-copy" id="gdCopyCmd">Copy quickstart</button></p>
         <code class="gd-code"><span class="t-v">git clone</span> https://github.com/DrDanielGrace/openui-godot
-<span class="t-v">cd</span> openui-godot &amp;&amp; ./run-demo.sh</code>
+<span class="t-v">cd</span> openui-godot
+./run-demo.sh</code>
       </div>
       <div class="gd-panel">
         <h3>Verify it yourself</h3>
-        <code class="gd-code">./run-demo.sh --headless --script res://tests/run_conformance.gd  <span class="t-c"># 64/64</span>
-./run-demo.sh --headless --script res://tests/run_functions.gd    <span class="t-c"># 101/101</span>
-node tools/stream_equality.mjs <span class="t-c"># 1,424 prefixes · 100% final-state</span></code>
+        <code class="gd-code">./run-demo.sh --headless --script res://tests/run_conformance.gd  <span class="t-c"># spec suites</span>
+npm install --prefix tools --ignore-scripts  <span class="t-c"># optional, once</span>
+node tools/stream_equality.mjs  <span class="t-c"># stream-equality probe</span></code>
       </div>
     </div>
 
@@ -281,133 +213,79 @@ node tools/stream_equality.mjs <span class="t-c"># 1,424 prefixes · 100% final-
   </div></main>
 </div>
 
-<div class="gd-lightbox" id="gdLightbox" role="dialog" aria-modal="true">
-  <img id="gdLightboxImg" alt="Full-size Godot 4.8 render">
+<div class="gd-lightbox" id="gdLightbox" role="dialog" aria-modal="true" aria-label="Screenshot viewer">
+  <img id="gdLightboxImg" alt="Full-size Godot 4 render">
 </div>
 
 <script>
 (function(){
 "use strict";
-/* ---------- Mini Planet Studio — vanilla canvas playground ---------- */
+/* ---------- gas giant canvas preview — vanilla, zero deps ---------- */
 var canvas=document.getElementById("gdCanvas");
-if(!canvas)return;
 var ctx=canvas.getContext("2d");
-var state={sun:35,pwr:35,alert:false,theme:"midnight"};
-var confetti=[],stars=[],t0=performance.now();
-for(var i=0;i<140;i++)stars.push({x:Math.random(),y:Math.random(),r:Math.random()*1.3+0.3,tw:Math.random()*6.28});
-
-/* deterministic continent blobs (lat/lon/size) */
-var blobs=[];
-var seed=7;
-function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647;}
-for(var b=0;b<9;b++)blobs.push({la:rnd()*120-60,lo:rnd()*360,sz:rnd()*22+10,seed:rnd()});
+var state={sun:8,pwr:35,alert:false,theme:"midnight"};
+var confetti=[],t0=performance.now();
+var reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
+var starsL1=[],starsL2=[];
+for(var i=0;i<90;i++)starsL1.push({x:Math.random(),y:Math.random(),r:Math.random()*1.1+0.3,tw:Math.random()*6.28});
+for(var j=0;j<50;j++)starsL2.push({x:Math.random(),y:Math.random(),r:Math.random()*1.6+0.5,tw:Math.random()*6.28});
 
 var themes={
-  midnight:{ocean0:"#1B3A6B",ocean1:"#0A1430",land:"#2E5D43",rim:"rgba(94,234,212,0.85)",ring:"#FFD466",panelBg:"#04060D"},
-  paper:{ocean0:"#7FA8C9",ocean1:"#C9D9E4",land:"#7C9A6D",rim:"rgba(230,240,250,0.9)",ring:"#B88A2A",panelBg:"#E9E2D2"},
-  emerald:{ocean0:"#0E3527",ocean1:"#03140D",land:"#1F6B4A",rim:"rgba(52,211,153,0.9)",ring:"#FFD466",panelBg:"#020B07"}
+  midnight:{bands:["#1B3A6B","#25498C","#16264F","#2E4E8F","#101C3E","#28455F"],rim:"rgba(126,164,255,0.85)",ring:"#E8B83A",storm:"rgba(232,184,58,.5)"},
+  paper:{bands:["#7FA8C9","#9BBBD4","#C9D9E4","#8FB0CC","#B9CBD9","#A8BFD2"],rim:"rgba(230,240,250,0.9)",ring:"#B88A2A",storm:"rgba(184,138,42,.45)"},
+  emerald:{bands:["#0E3527","#164534","#0A2918","#1F6B4A","#082015","#1A5240"],rim:"rgba(52,211,153,0.9)",ring:"#E8B83A",storm:"rgba(232,184,58,.45)"}
 };
 
-function skyColors(sunDeg){
-  /* night -> sunset -> day driven by sun elevation */
-  if(sunDeg<0)return{top:"#05070F",mid:"#0A0F22",label:"night"};
-  if(sunDeg<25){var f=sunDeg/25;return{top:mixc("#0A0F22","#2A1A3E",f),mid:mixc("#1A1030","#C96A1E",f*0.9),label:"sunset"};}
-  var f2=Math.min(1,(sunDeg-25)/40);
-  return{top:mixc("#2A1A3E","#3E6FB4",f2),mid:mixc("#C96A1E","#87AEDE",f2),label:sunDeg<40?"golden hour":"day"};
-}
-function mixc(a,b,f){
-  var pa=hx(a),pb=hx(b);
-  return "rgb("+Math.round(pa[0]+(pb[0]-pa[0])*f)+","+Math.round(pa[1]+(pb[1]-pa[1])*f)+","+Math.round(pa[2]+(pb[2]-pa[2])*f)+")";
-}
 function hx(c){return[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)];}
+function hexA(hex,a){var c=hx(hex);return "rgba("+c[0]+","+c[1]+","+c[2]+","+a+")";}
+function mixc(a,b,f){var pa=hx(a),pb=hx(b);return "rgb("+Math.round(pa[0]+(pb[0]-pa[0])*f)+","+Math.round(pa[1]+(pb[1]-pa[1])*f)+","+Math.round(pa[2]+(pb[2]-pa[2])*f)+")";}
+function skyColors(sunDeg){
+  if(sunDeg<0)return{top:"#05070F",mid:"#0A0F22",label:"night"};
+  if(sunDeg<25){var f=sunDeg/25;return{top:mixc("#0A0F22","#1B2A52",f),mid:mixc("#101736","#2E4578",f),label:sunDeg<12?"night":"daybreak"};}
+  var f2=Math.min(1,(sunDeg-25)/40);
+  return{top:mixc("#1B2A52","#3E6FB4",f2),mid:mixc("#2E4578","#87AEDE",f2),label:sunDeg<40?"morning":"day"};
+}
 
 function draw(now){
   var dt=Math.min(50,now-t0)/1000;t0=now;
   var dpr=Math.min(2,window.devicePixelRatio||1);
   var w=canvas.clientWidth,h=canvas.clientHeight;
-  if(w===0){requestAnimationFrame(draw);return;}
-  if(canvas.width!==Math.round(w*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
+  if(w===0||h===0){requestAnimationFrame(draw);return;}
+  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
   ctx.setTransform(dpr,0,0,dpr,0,0);
-  var t=now/1000;
-  var cx=w*0.42,cy=h*0.55,R=Math.min(w,h)*0.26;
+  var t=reduced.matches?1:now/1000;
+  var cx=w*0.44,cy=h*0.56,R=Math.min(w,h)*0.27;
   var sky=skyColors(state.sun);
   var th=themes[state.theme]||themes.midnight;
   var alertPulse=state.alert?(Math.sin(t*7)+1)/2:0;
 
-  /* sky */
   var g=ctx.createLinearGradient(0,0,0,h);
   g.addColorStop(0,sky.top);g.addColorStop(1,sky.mid);
   ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
 
-  /* stars — fade out in daylight */
+  /* parallax stars — far layer slow, near layer faster */
   var starA=state.sun<10?1:Math.max(0,1-(state.sun-10)/25);
   if(starA>0.02){
-    for(var si=0;si<stars.length;si++){
-      var st=stars[si];
-      var tw=0.55+0.45*Math.sin(t*2+st.tw);
-      ctx.globalAlpha=starA*tw*(state.theme==="paper"?0.35:1);
-      ctx.fillStyle="#DFE8FF";
-      ctx.beginPath();ctx.arc(st.x*w,st.y*h,st.r,0,6.283);ctx.fill();
-    }
+    [[starsL1,0.008],[starsL2,0.02]].forEach(function(pair){
+      var layer=pair[0],speed=pair[1];
+      for(var si=0;si<layer.length;si++){
+        var st=layer[si];
+        var tw=0.55+0.45*Math.sin(t*2+st.tw);
+        var sx=((st.x+t*speed)%1)*w;
+        ctx.globalAlpha=starA*tw*(state.theme==="paper"?0.3:1);
+        ctx.fillStyle="#DFE8FF";
+        ctx.beginPath();ctx.arc(sx,st.y*h,st.r,0,6.283);ctx.fill();
+      }
+    });
     ctx.globalAlpha=1;
   }
 
-  /* red alert wash */
   if(state.alert){
     ctx.fillStyle="rgba(210,30,30,"+(0.05+alertPulse*0.08)+")";
     ctx.fillRect(0,0,w,h);
   }
 
-  ctx.save();
-  ctx.translate(cx,cy);
-
-  /* planet sphere — lit limb on the sun side */
-  var sunX=Math.cos((state.sun-90)*Math.PI/180),sunY=-Math.sin((state.sun+90)*Math.PI/180)*0.4-0.55;
-  var pg=ctx.createRadialGradient(-R*0.35*sunX*2,R*sunY,R*0.15,0,0,R*1.05);
-  pg.addColorStop(0,th.ocean0);pg.addColorStop(1,th.ocean1);
-  ctx.fillStyle=pg;
-  ctx.beginPath();ctx.arc(0,0,R,0,6.283);ctx.fill();
-
-  /* rotating continents — simple orthographic projection of blobs */
-  ctx.save();
-  ctx.beginPath();ctx.arc(0,0,R,0,6.283);ctx.clip();
-  var rot=t*0.05;
-  for(var bi=0;bi<blobs.length;bi++){
-    var bl=blobs[bi];
-    var la=bl.la*Math.PI/180,lo=bl.lo*Math.PI/180+rot;
-    var x3=Math.cos(la)*Math.sin(lo),z3=Math.cos(la)*Math.cos(lo),y3=Math.sin(la);
-    if(z3<-0.15)continue;
-    var px=x3*R,py=-y3*R*0.92;
-    var sz=bl.sz/90*R*(0.75+0.25*z3);
-    ctx.globalAlpha=0.5+0.5*Math.max(0,z3);
-    ctx.fillStyle=th.land;
-    ctx.beginPath();
-    ctx.ellipse(px,py,sz,sz*0.62,bl.seed*3,0,6.283);
-    ctx.fill();
-  }
-  /* night-side shading by sun angle */
-  var shade=ctx.createLinearGradient(-R,0,R,0);
-  var nightAmt=state.sun<20?(20-state.sun)/40+0.25:0.12;
-  shade.addColorStop(0,"rgba(0,0,10,0)");
-  shade.addColorStop(0.55,"rgba(0,0,10,"+(nightAmt*0.4)+")");
-  shade.addColorStop(1,"rgba(0,0,10,"+nightAmt+")");
-  ctx.fillStyle=shade;
-  ctx.fillRect(-R,-R,R*2,R*2);
-  ctx.restore();
-  ctx.globalAlpha=1;
-
-  /* atmosphere rim glow */
-  ctx.strokeStyle=th.rim;
-  ctx.globalAlpha=0.55;
-  ctx.lineWidth=2.2;
-  ctx.beginPath();ctx.arc(0,0,R+1.5,0,6.283);ctx.stroke();
-  ctx.globalAlpha=0.16;
-  ctx.lineWidth=8;
-  ctx.beginPath();ctx.arc(0,0,R+6,0,6.283);ctx.stroke();
-  ctx.globalAlpha=1;
-
-  /* golden orbital ring — tilted ellipse, back half then front half */
-  var ringR=R*1.55,squash=0.32,tiltA=-0.35;
+  var ringR=R*1.6,squash=0.3,tiltA=-0.32;
   function ringArc(a0,a1,alpha,lw){
     ctx.strokeStyle=state.alert?"rgba(255,80,70,"+alpha+")":hexA(th.ring,alpha);
     ctx.lineWidth=lw;
@@ -419,54 +297,91 @@ function draw(now){
     }
     ctx.stroke();
   }
-  ringArc(Math.PI,Math.PI*2,0.35,2.5);
+
+  /* back ring — behind the planet */
+  ctx.save();ctx.translate(cx,cy);
+  ringArc(Math.PI,Math.PI*2,0.32,2.5);
+
+  /* gas giant — layered curving bands */
+  var pg=ctx.createRadialGradient(-R*0.3,-R*0.35,R*0.2,0,0,R*1.05);
+  pg.addColorStop(0,th.bands[1]);pg.addColorStop(1,th.bands[4]);
+  ctx.fillStyle=pg;
+  ctx.beginPath();ctx.arc(0,0,R,0,6.283);ctx.fill();
+
+  ctx.save();
+  ctx.beginPath();ctx.arc(0,0,R,0,6.283);ctx.clip();
+  var nBands=7;
+  for(var bi=0;bi<nBands;bi++){
+    var yBase=-R+(bi+0.5)*(2*R/nBands);
+    var bandH=(2*R/nBands)*1.06;
+    var phase=t*(0.14+bi*0.045)*(bi%2?1:-1);
+    var amp=R*(0.05+0.03*Math.sin(bi*2.1));
+    var freq=2.2+bi*0.55;
+    ctx.fillStyle=th.bands[bi%th.bands.length];
+    ctx.globalAlpha=0.42+0.3*Math.abs(Math.sin(bi*1.7+t*0.1));
+    ctx.beginPath();
+    ctx.moveTo(-R,yBase+Math.sin(phase)*amp*0.3);
+    for(var x=-R;x<=R;x+=6){
+      var yy=yBase+Math.sin((x/R)*freq+phase)*amp+Math.sin((x/R)*freq*2.7+phase*1.6)*amp*0.35;
+      ctx.lineTo(x,yy);
+    }
+    ctx.lineTo(R,yBase+bandH+R*0.2);ctx.lineTo(-R,yBase+bandH+R*0.2);
+    ctx.closePath();ctx.fill();
+  }
+  /* storm oval */
+  ctx.globalAlpha=1;
+  var stormX=Math.sin(t*0.07)*R*0.3+R*0.22,stormY=R*0.28;
+  ctx.fillStyle=th.storm;
+  ctx.beginPath();ctx.ellipse(stormX,stormY,R*0.17,R*0.09,0.1,0,6.283);ctx.fill();
+  ctx.strokeStyle=hexA(th.ring,0.35);ctx.lineWidth=1;
+  ctx.beginPath();ctx.ellipse(stormX,stormY,R*0.12,R*0.06,0.1,0,6.283);ctx.stroke();
+
+  /* dark limb — shadow deepens toward the anti-sun edge */
+  var nightAmt=state.sun<20?(20-state.sun)/40+0.3:0.18;
+  var shade=ctx.createLinearGradient(-R,0,R,0);
+  shade.addColorStop(0,"rgba(0,0,10,0)");
+  shade.addColorStop(0.55,"rgba(0,0,10,"+(nightAmt*0.45)+")");
+  shade.addColorStop(1,"rgba(0,0,10,"+nightAmt+")");
+  ctx.fillStyle=shade;
+  ctx.fillRect(-R,-R,R*2,R*2);
   ctx.restore();
 
-  /* satellite orbiting the ring plane + thruster particles */
-  var satA=t*0.45;
+  /* atmosphere rim bloom */
+  ctx.strokeStyle=th.rim;
+  ctx.globalAlpha=0.5;ctx.lineWidth=2;
+  ctx.beginPath();ctx.arc(0,0,R+1.5,0,6.283);ctx.stroke();
+  ctx.globalAlpha=0.14;ctx.lineWidth=9;
+  ctx.beginPath();ctx.arc(0,0,R+7,0,6.283);ctx.stroke();
+  ctx.globalAlpha=1;
+  ctx.restore();
+
+  /* satellite on the ring plane */
+  var satA=t*0.4;
   var srx=Math.cos(satA)*ringR,sry=Math.sin(satA)*ringR*squash;
   var sfx=srx*Math.cos(tiltA)-sry*Math.sin(tiltA),sfy=srx*Math.sin(tiltA)+sry*Math.cos(tiltA);
   var satX=cx+sfx,satY=cy+sfy;
   var behind=Math.sin(satA)>0;
   var pw=state.pwr/100;
-
-  /* thruster trail */
-  var trailLen=8+pw*70;
+  var trailLen=8+pw*60;
   var tg=ctx.createLinearGradient(satX,satY,satX-trailLen,satY+trailLen*0.25);
-  tg.addColorStop(0,"rgba(140,180,255,"+(0.25+pw*0.65)+")");
+  tg.addColorStop(0,"rgba(140,180,255,"+(0.25+pw*0.6)+")");
   tg.addColorStop(1,"rgba(140,180,255,0)");
-  ctx.strokeStyle=tg;
-  ctx.lineWidth=2+pw*5;
-  ctx.lineCap="round";
+  ctx.strokeStyle=tg;ctx.lineWidth=2+pw*4;ctx.lineCap="round";
   ctx.beginPath();ctx.moveTo(satX,satY);ctx.lineTo(satX-trailLen,satY+trailLen*0.25);ctx.stroke();
-  /* plasma sparkles */
-  if(pw>0.05){
-    for(var sp=0;sp<Math.floor(pw*7);sp++){
-      var tt=((t*2+sp*0.37)%1);
-      ctx.globalAlpha=(1-tt)*0.8;
-      ctx.fillStyle="#BFD8FF";
-      ctx.beginPath();
-      ctx.arc(satX-trailLen*tt+(Math.sin(sp*9+t*13)*3),satY+trailLen*0.25*tt+(Math.cos(sp*7+t*11)*3),1.3,0,6.283);
-      ctx.fill();
-    }
-    ctx.globalAlpha=1;
-  }
 
-  /* satellite body */
   ctx.save();
   ctx.translate(satX,satY);
-  if(behind)ctx.globalAlpha=0.55;
-  ctx.fillStyle="#C7D3EA";
-  ctx.fillRect(-4,-3,8,6);
+  if(behind)ctx.globalAlpha=0.5;
+  ctx.fillStyle="#C7D3EA";ctx.fillRect(-4,-3,8,6);
   ctx.fillStyle=state.theme==="paper"?"#8A6A20":"#D9A62E";
   ctx.fillRect(-13,-2,8,4);ctx.fillRect(5,-2,8,4);
   ctx.fillStyle=state.alert&&alertPulse>0.5?"#FF4030":"#7EA4FF";
   ctx.beginPath();ctx.arc(0,-5,1.8,0,6.283);ctx.fill();
   ctx.restore();
 
-  /* front half of ring over the planet */
+  /* front ring — over the planet */
   ctx.save();ctx.translate(cx,cy);
-  ringArc(0,Math.PI,0.75,2.5);
+  ringArc(0,Math.PI,0.8,2.5);
   ctx.restore();
 
   /* confetti */
@@ -474,23 +389,18 @@ function draw(now){
     var cf=confetti[ci];
     cf.x+=cf.vx*dt;cf.y+=cf.vy*dt;cf.vy+=340*dt;cf.rot+=cf.vr*dt;cf.life-=dt;
     if(cf.life<=0||cf.y>h+20){confetti.splice(ci,1);continue;}
-    ctx.save();
-    ctx.translate(cf.x,cf.y);ctx.rotate(cf.rot);
+    ctx.save();ctx.translate(cf.x,cf.y);ctx.rotate(cf.rot);
     ctx.globalAlpha=Math.min(1,cf.life*1.5);
     ctx.fillStyle=cf.col;
     ctx.fillRect(-cf.s/2,-cf.s/4,cf.s,cf.s/2);
     ctx.restore();
   }
   ctx.globalAlpha=1;
-
   requestAnimationFrame(draw);
-}
-function hexA(hex,a){
-  var c=hx(hex);return "rgba("+c[0]+","+c[1]+","+c[2]+","+a+")";
 }
 requestAnimationFrame(draw);
 
-/* ---------- controls + live OpenUI Lang stream ---------- */
+/* ---------- controls + sample stream ---------- */
 var holo=document.getElementById("gdHolo");
 var streamEl=document.getElementById("gdStream");
 var sunOut=document.getElementById("gdSunOut"),pwrOut=document.getElementById("gdPwrOut");
@@ -506,7 +416,7 @@ function baseLines(){
     '    Slider("Sun Angle", -20, 90, 1, $sun_elevation),',
     '    Slider("Reactor Power", 0, 100, 1, $thruster_power),',
     '    Progress($thruster_power),',
-    '    Button("Red Alert", @SetAlertMode("'+(state.alert?"red":"normal")+'"))',
+    '    Button("'+(state.alert?'Clear alert':'Red alert')+'", @SetAlertMode("'+(state.alert?'normal':'red')+'"))',
     "  ])",
     "])",
   ];
@@ -525,7 +435,7 @@ function renderStream(instant){
     streamEl.appendChild(div);
     streamEl.scrollTop=streamEl.scrollHeight;
     li++;
-  },120);
+  },110);
 }
 renderStream(true);
 
@@ -536,7 +446,6 @@ function syncOutputs(){
   holoSky.textContent=skyColors(state.sun).label;
   holoPwr.textContent=state.pwr+"%";
   holoAlert.textContent=state.alert?"RED":"normal";
-  holoAlert.parentElement.style.color=state.alert?"#FF6050":"";
 }
 document.getElementById("gdSun").addEventListener("input",function(e){
   state.sun=+e.target.value;syncOutputs();renderStream(true);
@@ -547,11 +456,11 @@ document.getElementById("gdPwr").addEventListener("input",function(e){
 document.getElementById("gdAlert").addEventListener("click",function(){
   state.alert=!state.alert;
   this.classList.toggle("on",state.alert);
-  this.textContent=state.alert?"🚨 Alert Active":"🚨 Red Alert";
+  this.textContent=state.alert?"Clear alert":"Red alert";
   syncOutputs();renderStream(true);
 });
 document.getElementById("gdParty").addEventListener("click",function(){
-  var cols=["#FFD466","#7EA4FF","#34D399","#FF7EB6","#FF8A4C","#B48CFF"];
+  var cols=["#E8B83A","#7EA4FF","#34D399","#FF8A4C"];
   for(var i=0;i<90;i++){
     confetti.push({
       x:canvas.clientWidth*(0.3+Math.random()*0.4),y:canvas.clientHeight*0.35,
@@ -567,15 +476,32 @@ document.querySelectorAll(".gd-theme-pill").forEach(function(btn){
     document.querySelectorAll(".gd-theme-pill").forEach(function(b){b.classList.remove("on");});
     btn.classList.add("on");
     state.theme=btn.dataset.theme;
-    holo.className="gd-holo"+(state.theme==="midnight"?"":" "+state.theme);
   });
 });
+
+/* ---------- web preview / native capture toggle ---------- */
+var play=document.getElementById("gdPlay"),tabWeb=document.getElementById("gdTabWeb"),tabNative=document.getElementById("gdTabNative");
+function setView(native){
+  play.classList.toggle("native",native);
+  tabWeb.classList.toggle("on",!native);tabNative.classList.toggle("on",native);
+  tabWeb.setAttribute("aria-pressed",String(!native));tabNative.setAttribute("aria-pressed",String(native));
+  document.getElementById("gdDisclosure").textContent=native
+    ? "Captured from the native Godot 4 renderer"
+    : "Canvas preview · Run Godot for the native renderer";
+}
+tabWeb.addEventListener("click",function(){setView(false);});
+tabNative.addEventListener("click",function(){setView(true);});
+
 var copyBtn=document.getElementById("gdCopyCmd");
-if(copyBtn)copyBtn.addEventListener("click",function(){
+if(copyBtn)copyBtn.addEventListener("click",async function(){
   var txt="git clone https://github.com/DrDanielGrace/openui-godot && cd openui-godot && ./run-demo.sh";
-  if(navigator.clipboard)navigator.clipboard.writeText(txt);
-  copyBtn.innerHTML="✓ Copied — paste in terminal";
-  setTimeout(function(){copyBtn.innerHTML="⧉ Copy <b>&nbsp;./run-demo.sh</b>";},1800);
+  try{
+    await navigator.clipboard.writeText(txt);
+    copyBtn.textContent="Copied";
+  }catch{
+    copyBtn.textContent="Select the commands below";
+  }
+  setTimeout(function(){copyBtn.textContent="Copy quickstart";},1800);
 });
 syncOutputs();
 })();

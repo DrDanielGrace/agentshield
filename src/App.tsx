@@ -8,6 +8,8 @@ import {
 import { shieldLibrary } from "./lib/openui";
 import { safeHttpsUrl } from "./lib/url";
 import { isSfxEnabled, playClick, setSfxEnabled } from "./lib/audio";
+import { canRouteLocally, routeLocally } from "./lib/localIntent";
+import { Braces, Flame, Play, Volume2, VolumeX } from "lucide-react";
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
@@ -162,22 +164,22 @@ function WallOfTextCard({ prompt, onBurn }: { prompt: string; onBurn: () => void
 
 const TOUR_STEPS: { caption: string; scenario: string; prompt: string }[] = [
   {
-    caption: "Step 1/4 · Live Audit & Burn-The-Chat — CIS-8004 identity, x402 receipts, hash-chained EU AI Act audit trail",
+    caption: "1/4 · Review — how one agent's identity, verdict and audit trail read at a glance.",
     scenario: "audit",
     prompt: "Audit agent #1851 — show the full identity verification, live verdict and EU AI Act audit chain",
   },
   {
-    caption: "Step 2/4 · 4-Gate Protocol & Spoof Block — authorize, then attempt a bypass and watch the server ignore rogue flags with a signed 403",
+    caption: "2/4 · Gates — watch a payment request pass or fail four server-enforced checks.",
     scenario: "protocol",
     prompt: "Open the 4-gate transaction protocol — authorize a payment through identity, CoP, caps and kill-switch gates",
   },
   {
-    caption: "Step 3/4 · Reactive Cap Firewall — drag the mandate sliders; exposure math re-renders at 60fps with zero LLM calls",
+    caption: "3/4 · Limits — drag the mandate caps and see exposure math update instantly.",
     scenario: "mandate",
     prompt: "Open the mandate firewall — interactive spending caps with Confirmation-of-Payee and post-quantum WOTS co-signing",
   },
   {
-    caption: "Step 4/4 · 6 Live On-Chain Attack Proofs — real eth_call reverts against the deployed QDay Aevum contracts",
+    caption: "4/4 · Proofs — six defense checks executed live against the demo chain contracts.",
     scenario: "attack",
     prompt: "Open the live attack lab — run all six real on-chain defense proofs on QDay Aevum",
   },
@@ -237,7 +239,6 @@ const NAV: NavItem[] = [
   { href: "/openui/agentshield", label: "AgentShield", icon: "shield", live: true, current: true },
   { href: "/openui/skyburn", label: "SkyBurn", icon: "radar", live: true },
   { href: "/openui/godot", label: "openui-godot", icon: "cube", live: true },
-  { label: "UE5 Live World Director", icon: "cpu", queued: true },
   { section: "Ecosystem" },
   { href: "https://hackathon.creativegrace.tech/concordium", label: "Concordium", icon: "bolt" },
   { href: "https://hackathon.creativegrace.tech/aevum", label: "VeriMint · Aevum", icon: "mint" },
@@ -374,31 +375,31 @@ function Shell({ children }: { children: React.ReactNode }) {
 const SCENARIOS = [
   {
     id: "audit",
-    label: "Agent Audit #1851",
+    label: "Review",
     note: "CIS-8004 + x402 + audit chain",
     prompt: "Audit agent #1851 — show the full identity verification, live verdict and EU AI Act audit chain",
   },
   {
     id: "protocol",
-    label: "4-Gate Protocol",
+    label: "Gates",
     note: "server-enforced clearance",
     prompt: "Open the 4-gate transaction protocol — authorize a payment through identity, CoP, caps and kill-switch gates",
   },
   {
     id: "mandate",
-    label: "Mandate Firewall",
+    label: "Limits",
     note: "Cap sliders · WOTS · CoP",
     prompt: "Open the mandate firewall — interactive spending caps with Confirmation-of-Payee and post-quantum WOTS co-signing",
   },
   {
     id: "attack",
-    label: "Live Attack Lab",
+    label: "Proofs",
     note: "6 real eth_call proofs",
     prompt: "Open the live attack lab — run all six real on-chain defense proofs on QDay Aevum",
   },
   {
     id: "killswitch",
-    label: "Kill-Switch & Audit",
+    label: "Lock",
     note: "Revocation + hash chain",
     prompt: "Show the kill-switch console and the EU AI Act hash-chained audit trail",
   },
@@ -452,6 +453,11 @@ export default function App() {
   const [parseStats, setParseStats] = useState<ParseStats>({ statements: 0, errors: 0, unresolved: 0 });
   const [errors, setErrors] = useState<OpenUIError[]>([]);
   const [toast, setToast] = useState<string | null>(null);
+  const [streamError, setStreamError] = useState<string | null>(null);
+  const [localAi, setLocalAi] = useState(false);
+  const [localAiAvail, setLocalAiAvail] = useState(false);
+  const [localAiNote, setLocalAiNote] = useState<string | null>(null);
+  const routeAbortRef = useRef<AbortController | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const rootJsonLenRef = useRef(0);
   const lastStreamBodyRef = useRef<Record<string, unknown>>({});
@@ -468,6 +474,12 @@ export default function App() {
     window.setTimeout(() => setToast(null), 2400);
   };
 
+  useEffect(() => {
+    let live = true;
+    void canRouteLocally().then((ok) => { if (live) setLocalAiAvail(ok); }).catch(() => {});
+    return () => { live = false; };
+  }, []);
+
   const refreshTelemetry = useCallback(async () => {
     try {
       const r = await fetch(`${API}/telemetry`, { cache: "no-store" });
@@ -479,18 +491,24 @@ export default function App() {
 
   const runStream = useCallback(
     async (body: Record<string, unknown>, chip?: string) => {
+      routeAbortRef.current?.abort();
+      routeAbortRef.current = null;
       abortRef.current?.abort();
       const ac = new AbortController();
       abortRef.current = ac;
       setIsStreaming(true);
+      setCompare("openui");
+      setStreamError(null);
       lastStreamBodyRef.current = body;
       lastChipRef.current = chip;
       if (chip !== undefined) setActiveChip(chip);
-      setResponse(null);
+      /* previous deck stays rendered until the first new chunk — no blank
+         flash, no dead clicks (the stage is inert while streaming) */
       setParseStats({ statements: 0, errors: 0, unresolved: 0 });
+      const wire = { preferLlm: !body.scenario, ...body };
       try {
         await streamDeck(
-          body,
+          wire,
           (full) => {
             if (!ac.signal.aborted) setResponse(full);
           },
@@ -502,7 +520,11 @@ export default function App() {
           ac.signal,
         );
       } catch (e) {
-        if (!ac.signal.aborted) showToast(`Stream failed: ${(e as Error).message}`);
+        if (!ac.signal.aborted) {
+          const msg = `Stream failed: ${(e as Error).message}`;
+          setStreamError(msg);
+          showToast(msg);
+        }
       } finally {
         if (!ac.signal.aborted) setIsStreaming(false);
       }
@@ -517,6 +539,8 @@ export default function App() {
     void runStream({ prompt: SCENARIOS[0].prompt, scenario: SCENARIOS[0].id }, SCENARIOS[0].id);
     return () => {
       window.clearInterval(t);
+      routeAbortRef.current?.abort();
+      routeAbortRef.current = null;
       abortRef.current?.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -540,10 +564,33 @@ export default function App() {
     void runStream({ prompt: st.prompt, scenario: st.scenario }, st.scenario);
   };
 
-  const submitPrompt = () => {
+  const submitPrompt = async () => {
     const p = prompt.trim();
     if (!p || isStreaming) return;
     setActiveChip(null);
+    setLocalAiNote(null);
+    routeAbortRef.current?.abort();
+    routeAbortRef.current = null;
+    if (localAi && localAiAvail) {
+      const ac = new AbortController();
+      routeAbortRef.current = ac;
+      setLocalAiNote("Choosing a screen…");
+      const timer = window.setTimeout(() => ac.abort(), 4000);
+      try {
+        const screen = await routeLocally(p, ac.signal);
+        if (routeAbortRef.current !== ac) return;
+        if (screen && !ac.signal.aborted) {
+          setLocalAiNote("On-device AI chose " + screen + ".");
+          void runStream({ prompt: p, scenario: screen }, screen);
+          return;
+        }
+      } catch {
+        if (routeAbortRef.current !== ac) return;
+      } finally {
+        window.clearTimeout(timer);
+      }
+      setLocalAiNote("Using standard routing.");
+    }
     void runStream({ prompt: p });
   };
 
@@ -636,7 +683,9 @@ export default function App() {
         else showToast("Blocked unsafe URL");
       } else if (type === "continue_conversation") {
         const msg = (event as { humanFriendlyMessage?: string }).humanFriendlyMessage;
-        if (msg) void runStream({ prompt: msg });
+        if (!msg) return;
+        if (/kill-switch console/i.test(msg)) void runStream({ prompt: msg, scenario: "killswitch" }, "killswitch");
+        else void runStream({ prompt: msg });
       }
     },
     [runStream, exportAudit],
@@ -675,31 +724,11 @@ export default function App() {
       <div className="cg-canvas">
         <div className="as-cockpit">
           <div className="as-cockpit-brand">
-            <div className="cg-eyebrow">OpenUI Lang 1.0 · Burn The Chat · Application Track</div>
-            <h1 className="as-cockpit-title">AgentShield <span className="as-cockpit-sub">AI Agent Firewall</span></h1>
+            <h1 className="as-cockpit-title">AgentShield <span className="as-cockpit-sub">Payment review demo</span></h1>
           </div>
-          <div className="as-telempills">
-            <span className={`cg-pill ${tel?.live.concordium ? "is-ok" : ""}`}>
-              <span className="cg-dot" />Concordium #{tel?.concordium?.tokenId ?? "…"}
-            </span>
-            <span className={`cg-pill ${tel?.live.qday ? "is-ok" : ""}`}>
-              <span className="cg-dot" />QDay {tel?.qday?.chainId ?? "…"}
-            </span>
-            <span className={`cg-pill ${tel?.live.jury ? "is-ok" : ""}`}>
-              <span className="cg-dot" />Jury {tel?.jury?.status === "ok" ? "OK" : "…"}
-            </span>
-            <span className="cg-pill is-gold">{mode}</span>
-            {savings > 0 ? (
-              <span className="cg-pill is-ok as-savings-pill" title="Real measurement: streamed OpenUI Lang tokens vs the JSON element tree it parses into (tokens ≈ bytes/4)">
-                ~{savings}% fewer tokens vs JSON
-              </span>
-            ) : null}
-            <button className="cg-btn cg-btn-ghost cg-btn-sm" onClick={() => setInspectorOpen(true)}>
-              {"<>"} OpenUI Lang
-              <span className="as-insp-badge mono">{parseStats.statements}·{parseStats.errors}err</span>
-            </button>
+          <div className="as-cockpit-controls">
             <button
-              className={`cg-btn cg-btn-ghost cg-btn-sm as-sfx${sfxOn ? " is-on" : ""}`}
+              className={`cg-icon-btn as-ctl${sfxOn ? " is-on" : ""}`}
               onClick={() => {
                 const next = !sfxOn;
                 setSfxEnabled(next);
@@ -707,66 +736,119 @@ export default function App() {
                 if (next) playClick();
               }}
               aria-pressed={sfxOn}
-              title={sfxOn ? "Mute tactile SFX" : "Enable tactile cockpit SFX"}
+              aria-label={sfxOn ? "Mute sound effects" : "Enable sound effects"}
+              title={sfxOn ? "Mute sound effects" : "Enable sound effects"}
             >
-              {sfxOn ? "🔊 SFX" : "🔇 SFX"}
+              {sfxOn ? <Volume2 size={16} /> : <VolumeX size={16} />}
             </button>
             <button
-              className={`cg-btn cg-btn-sm as-compare-toggle${compare === "chat" ? " is-burning" : ""}`}
-              onClick={() => setCompare(compare === "openui" ? "chat" : "openui")}
-              title="Toggle the wall-of-text comparison"
+              className="cg-icon-btn as-ctl"
+              onClick={() => setInspectorOpen(true)}
+              aria-label={`OpenUI Lang source — ${parseStats.statements} statements, ${parseStats.errors} errors`}
+              title={`OpenUI Lang source — ${parseStats.statements} statements, ${parseStats.errors} errors`}
             >
-              {compare === "openui" ? "Compare: Normal Chat" : "🔥 Burn The Chat"}
+              <Braces size={16} />
             </button>
-            <button className="as-btn as-btn-gold as-btn-sm" onClick={startTour} disabled={isStreaming}>
-              ▶ 30s Judge Tour
+            <button className="as-tour-btn" onClick={startTour} disabled={isStreaming} aria-label="Guided tour">
+              <Play size={13} aria-hidden /> Guided tour
             </button>
           </div>
         </div>
 
-        <div className="as-command">
+        <nav className="as-command" aria-label="Screens">
           <div className="as-segmented">
-            {SCENARIOS.map((s, i) => (
+            {SCENARIOS.map((sc) => (
               <button
-                key={s.id}
-                className={`as-seg${activeChip === s.id ? " is-on" : ""}`}
+                key={sc.id}
+                className={`as-seg${activeChip === sc.id ? " is-on" : ""}`}
                 disabled={isStreaming}
-                onClick={() => void runStream({ prompt: s.prompt, scenario: s.id }, s.id)}
-                title={s.note}
+                onClick={() => void runStream({ prompt: sc.prompt, scenario: sc.id }, sc.id)}
+                title={sc.note}
               >
-                <span className="as-seg-num mono">{i + 1}</span>
-                {s.label}
+                {sc.label}
               </button>
             ))}
           </div>
-          <div className="as-command-row">
-            <input
-              className="as-command-input"
-              value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && submitPrompt()}
-              placeholder="Compose any deck — audit an agent, set caps, run attack proofs, revoke a mandate…"
-              disabled={isStreaming}
-            />
-            <button className="cg-btn cg-btn-primary" onClick={submitPrompt} disabled={isStreaming || !prompt.trim()}>
-              {isStreaming ? "Streaming…" : "Compose deck"}
-            </button>
-            <span className="as-lookup-sep" aria-hidden="true" />
-            <input
-              className="as-command-input as-lookup-input"
-              value={handle}
-              onChange={(e) => setHandle(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && submitHandle()}
-              placeholder="@handle CoP check"
-              disabled={isStreaming}
-            />
-            <button className="cg-btn cg-btn-ghost" onClick={submitHandle} disabled={isStreaming || !handle.trim()}>
-              Verify payee
+          <details className="as-composer">
+            <summary>Ask about a payment</summary>
+            <div className="as-composer-body">
+              <div className="as-command-row">
+                <input
+                  className="as-command-input"
+                  value={prompt}
+                  onChange={(e) => setPrompt(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter") void submitPrompt(); }}
+                  placeholder="Authorize $120 for @creativegrace"
+                  aria-label="Payment question"
+                  disabled={isStreaming}
+                />
+                <button className="cg-btn cg-btn-primary" onClick={() => void submitPrompt()} disabled={isStreaming || !prompt.trim()}>
+                  {isStreaming ? "Streaming…" : "Compose"}
+                </button>
+              </div>
+              <div className="as-command-row">
+                <input
+                  className="as-command-input as-lookup-input"
+                  value={handle}
+                  onChange={(e) => setHandle(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && submitHandle()}
+                  placeholder="@handle to verify"
+                  aria-label="Payee handle to verify"
+                  disabled={isStreaming}
+                />
+                <button className="cg-btn cg-btn-ghost" onClick={submitHandle} disabled={isStreaming || !handle.trim()}>
+                  Verify payee
+                </button>
+                <button
+                  className={`cg-btn cg-btn-ghost as-compare-toggle${compare === "chat" ? " is-burning" : ""}`}
+                  onClick={() => setCompare(compare === "openui" ? "chat" : "openui")}
+                  title="Example: the same answer as a wall of chat text"
+                >
+                  <Flame size={13} style={{ marginInlineEnd: 5, verticalAlign: "-2px" }} />
+                  {compare === "openui" ? "Example: as chat text" : "Burn the chat"}
+                </button>
+              </div>
+              {localAiAvail ? (
+                <label className="as-localai">
+                  <input
+                    type="checkbox"
+                    checked={localAi}
+                    onChange={(e) => setLocalAi(e.target.checked)}
+                  />
+                  Use on-device AI to choose a screen. Your request still goes to the server.
+                  {localAiNote ? <span className="as-localai-note">{localAiNote}</span> : null}
+                </label>
+              ) : null}
+              <div className="as-telempills" aria-label="Service status">
+                <span className={`cg-pill ${tel?.live.concordium ? "is-ok" : ""}`}>
+                  <span className="cg-dot" />Concordium #{tel?.concordium?.tokenId ?? "…"}
+                </span>
+                <span className={`cg-pill ${tel?.live.qday ? "is-ok" : ""}`}>
+                  <span className="cg-dot" />QDay {tel?.qday?.chainId ?? "…"}
+                </span>
+                <span className={`cg-pill ${tel?.live.jury ? "is-ok" : ""}`}>
+                  <span className="cg-dot" />Jury {tel?.jury?.status === "ok" ? "OK" : "…"}
+                </span>
+                <span className="cg-pill">{mode}</span>
+                {savings > 0 ? (
+                  <span className="cg-pill is-ok as-savings-pill" title="Real measurement: streamed OpenUI Lang tokens vs the JSON element tree it parses into (tokens ≈ bytes/4)">
+                    ~{savings}% fewer tokens vs JSON
+                  </span>
+                ) : null}
+              </div>
+            </div>
+          </details>
+        </nav>
+
+        {streamError ? (
+          <div className="as-stream-error" role="alert">
+            <span>{streamError}</span>
+            <button className="cg-btn cg-btn-sm cg-btn-primary" onClick={() => void runStream(lastStreamBodyRef.current, lastChipRef.current)}>
+              Retry
             </button>
           </div>
-        </div>
-
-        <div className="as-stage">
+        ) : null}
+        <div className="as-stage" aria-busy={isStreaming} inert={isStreaming}>
           {isStreaming ? (
             <div className="as-streaming-bar">
               <span className="cg-dot" />

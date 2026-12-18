@@ -127,6 +127,8 @@
     "/openui/agentshield/": "AgentShield",
     "/openui/skyburn": "SkyBurn",
     "/openui/skyburn/": "SkyBurn",
+    "/openui/godot": "openui-godot",
+    "/openui/godot/": "openui-godot",
   };
   function pageLabel() {
     var p = location.pathname.replace(/\/+$/, "") || "/";
@@ -171,9 +173,8 @@
     { href: "/openui", label: "OpenUI Showcase", icon: "layers", match: ["/openui", "/openui/"] },
     { section: "Burn The Chat" },
     { href: "/openui/agentshield", label: "AgentShield", icon: "shield", live: true, match: ["/openui/agentshield", "/openui/agentshield/"] },
-    { href: "/openui/skyburn", label: "SkyBurn", icon: "radar", live: true },
-    { href: "/openui/godot", label: "openui-godot", icon: "cube", live: true },
-    { label: "UE5 Live World Director", icon: "cpu", queued: true },
+    { href: "/openui/skyburn", label: "SkyBurn", icon: "radar", live: true, match: ["/openui/skyburn", "/openui/skyburn/"] },
+    { href: "/openui/godot", label: "openui-godot", icon: "cube", live: true, match: ["/openui/godot", "/openui/godot/"] },
     { section: "Ecosystem" },
     { href: "https://hackathon.creativegrace.tech/concordium", label: "Concordium", icon: "bolt" },
     { href: "https://hackathon.creativegrace.tech/aevum", label: "VeriMint · Aevum", icon: "mint" },

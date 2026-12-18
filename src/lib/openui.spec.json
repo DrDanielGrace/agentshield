@@ -11,7 +11,7 @@
     },
     "FirewallArena": {
       "signature": "FirewallArena(verifiedHandle: string, spoofHandle: string)",
-      "description": "Live firewall arena — four tactile attack pads (CoP spoof, over-cap drain, verified payment, kill-switch) firing the real server-enforced 4-gate authorization pipeline with animated pass/block cascade and rubber-stamp verdicts."
+      "description": "Live payment-review arena — pick which payee you would trust for a $120 demo payment, fire optional over-cap and kill-switch probes, and watch the real server-enforced 4-gate pipeline pass or block the request with a verifiable receipt."
     },
     "MetricRow": {
       "signature": "MetricRow(children: MetricTile[])",
@@ -322,7 +322,7 @@
           "spoofHandle"
         ],
         "additionalProperties": false,
-        "description": "Live firewall arena — four tactile attack pads (CoP spoof, over-cap drain, verified payment, kill-switch) firing the real server-enforced 4-gate authorization pipeline with animated pass/block cascade and rubber-stamp verdicts."
+        "description": "Live payment-review arena — pick which payee you would trust for a $120 demo payment, fire optional over-cap and kill-switch probes, and watch the real server-enforced 4-gate pipeline pass or block the request with a verifiable receipt."
       },
       "MetricRow": {
         "type": "object",

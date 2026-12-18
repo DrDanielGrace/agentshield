@@ -331,4 +331,11 @@ describe("extractHandle — @handle extraction", () => {
     const { program } = synthesize({ prompt: "verify @creativegracex handle", telemetry });
     expect(program).toContain("@creativegracex");
   });
+
+  it("does not inflate a limit to fit a request", () => {
+    const { program } = synthesize({ prompt: "authorize $850 to @alexa", scenario: "protocol", telemetry });
+    expect(program).toContain("$perTx = 250");
+    expect(program).toContain("$amount = 850");
+    expect(program).toContain("@alexa");
+  });
 });

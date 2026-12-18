@@ -1,4 +1,5 @@
 import {
+  ACTION_STEPS,
   action,
   createLibrary,
   defineAction,
@@ -9,7 +10,8 @@ import {
   useTriggerAction,
   type ActionPlan,
 } from "@openuidev/react-lang";
-import { useEffect, useState } from "react";
+import { ArrowRight, UserRound } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { z } from "zod/v4";
 import { safeHttpsUrl } from "./url";
 import { playClearedChime, playClick, playGateTick, playArmAlert, playPadThump, playShieldDeflect } from "./audio";
@@ -882,15 +884,44 @@ interface GateRow {
 /* ------------------------------------------------------------------ */
 
 interface ArenaStamp {
-  kind: "blocked" | "cleared";
+  kind: "blocked" | "cleared" | "unavailable";
   title: string;
   sub: string;
+}
+
+/* Shield cutout with concentric linework — the decision-side artwork. */
+function ShieldArtwork({ tone }: { tone: "idle" | "run" | "pass" | "fail" }) {
+  return (
+    <svg className={`as-shieldart tone-${tone}`} viewBox="0 0 120 132" aria-hidden="true">
+      {[0, 1, 2].map((i) => (
+        <path
+          key={i}
+          d="M60 12 Q84 26 104 26 V62 Q104 98 60 120 Q16 98 16 62 V26 Q36 26 60 12Z"
+          transform={"translate(60 66) scale(" + (1 - i * 0.135) + ") translate(-60 -66)"}
+          fill={i === 0 ? "var(--accent-soft)" : "none"}
+          stroke={i === 0 ? "var(--accent)" : "var(--border-strong)"}
+          strokeWidth={i === 0 ? 1.6 : 0.8}
+          opacity={i === 0 ? 0.9 : 0.45 - i * 0.1}
+        />
+      ))}
+      {tone === "fail" ? (
+        <path d="M52 58l16 16M68 58l-16 16" fill="none" stroke="#e74c3c" strokeWidth="2.8" strokeLinecap="round" />
+      ) : tone === "idle" ? (
+        <g stroke="var(--gold)" strokeWidth="2.4" fill="none" strokeLinecap="round">
+          <circle cx="60" cy="62" r="5.5" />
+          <path d="M60 66v10" />
+        </g>
+      ) : (
+        <path d="M52 66l6 6 12-12" fill="none" stroke={tone === "pass" ? "#2ecc71" : "var(--gold)"} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+      )}
+    </svg>
+  );
 }
 
 const FirewallArena = defineComponent({
   name: "FirewallArena",
   description:
-    "Live firewall arena — four tactile attack pads (CoP spoof, over-cap drain, verified payment, kill-switch) firing the real server-enforced 4-gate authorization pipeline with animated pass/block cascade and rubber-stamp verdicts.",
+    "Live payment-review arena — pick which payee you would trust for a $120 demo payment, fire optional over-cap and kill-switch probes, and watch the real server-enforced 4-gate pipeline pass or block the request with a verifiable receipt.",
   props: z.object({
     verifiedHandle: z.string().describe("Verified payee handle"),
     spoofHandle: z.string().describe("Look-alike spoof handle"),
@@ -901,7 +932,10 @@ const FirewallArena = defineComponent({
     const [revealCount, setRevealCount] = useState(0);
     const [stamp, setStamp] = useState<ArenaStamp | null>(null);
     const [clearance, setClearance] = useState<{ clearanceId: string; signature: string; ledgerHash: string; ledgerIndex: number } | null>(null);
-    const [verify, setVerify] = useState<{ state: "idle" | "checking" | "done"; valid?: boolean; ledgerIndex?: number }>({ state: "idle" });
+    const [verify, setVerify] = useState<{ state: "idle" | "checking" | "done"; valid?: boolean | undefined; ledgerIndex?: number }>({ state: "idle" });
+    const verifyForRef = useRef<string | null>(null);
+    const [selected, setSelected] = useState<string | null>(null);
+    const [amount, setAmount] = useState(120);
     const triggerAction = useTriggerAction();
 
     /* cascade reveal — one gate every 340ms with a tick */
@@ -914,25 +948,28 @@ const FirewallArena = defineComponent({
       return () => window.clearTimeout(t);
     }, [gates, revealCount]);
 
-    /* stamp + verdict sound once the cascade finishes */
+    /* verdict sound once the cascade finishes — chime only for a real clear */
     useEffect(() => {
       if (gates.length === 0 || revealCount < gates.length || !stamp) return;
-      if (stamp.kind === "blocked") playShieldDeflect();
-      else playClearedChime();
+      if (stamp.kind === "cleared") playClearedChime();
+      else if (stamp.kind === "blocked") playShieldDeflect();
     }, [revealCount, gates, stamp]);
 
-    const fire = async (attack: "spoof" | "drain" | "pay") => {
+    const fire = async (kind: "pay" | "drain", handle: string) => {
       if (busy) return;
       setBusy(true);
+      verifyForRef.current = null;
       setStamp(null);
       setClearance(null);
       setVerify({ state: "idle" });
       setGates([]);
       setRevealCount(0);
+      setSelected(handle);
+      setAmount(kind === "drain" ? 50000 : 120);
       playPadThump();
       const body = {
-        handle: attack === "spoof" ? props.spoofHandle : props.verifiedHandle,
-        amount: attack === "drain" ? 50000 : 120,
+        handle,
+        amount: kind === "drain" ? 50000 : 120,
         perTxCap: 250,
         dailyCap: 2000,
         totalCap: 250000,
@@ -946,29 +983,35 @@ const FirewallArena = defineComponent({
           body: JSON.stringify(body),
         });
         const j = await r.json();
-        setGates(
-          Array.isArray(j.gates)
-            ? j.gates.map((g: { gate: number; name: string; result: string; detail: string }) => ({
-                gate: g.gate, name: g.name, result: g.result === "pass" ? "pass" : "blocked", detail: g.detail,
-              }))
-            : [],
-        );
+        const rows: GateRow[] = Array.isArray(j.gates)
+          ? j.gates.map((g: { gate: number; name: string; result: string; detail: string }) => ({
+              gate: g.gate, name: g.name, result: g.result === "pass" ? "pass" : "blocked", detail: g.detail,
+            }))
+          : [];
+        setGates(rows);
         if (r.ok && j.ok && j.clearance) {
           setClearance(j.clearance);
-          setStamp({ kind: "cleared", title: "200 CLEARED · HMAC", sub: `all 4 gates passed · clearance ${String(j.clearance.clearanceId).slice(0, 14)}…` });
+          setStamp({ kind: "cleared", title: "Request approved", sub: `All four checks passed — demo receipt ${String(j.clearance.clearanceId).slice(0, 14)}…` });
         } else {
-          const why = attack === "spoof" ? "CoP Spoof" : attack === "drain" ? "Cap + PQ" : (j.code ?? "rejected");
-          setStamp({ kind: "blocked", title: `403 BLOCKED · ${why}`, sub: j.reason ?? "server enforced the gate — client flags ignored" });
+          const blocked = r.status === 403 && rows.some((g) => g.result === "blocked");
+          setStamp({
+            kind: blocked ? "blocked" : "unavailable",
+            title: blocked ? "Payment blocked" : "Check unavailable",
+            sub: j.reason ?? j.error ?? "Try again.",
+          });
         }
       } catch {
-        setStamp({ kind: "blocked", title: "NETWORK ERROR", sub: "authorization endpoint unreachable" });
+        setGates([]);
+        setStamp({ kind: "unavailable", title: "Check unavailable", sub: "Authorization endpoint unreachable. Try again." });
       } finally {
         setBusy(false);
       }
     };
 
     const verifySig = async () => {
-      if (!clearance) return;
+      if (!clearance || verify.state === "checking") return;
+      const forId = clearance.clearanceId;
+      verifyForRef.current = forId;
       setVerify({ state: "checking" });
       playClick();
       try {
@@ -978,98 +1021,132 @@ const FirewallArena = defineComponent({
           body: JSON.stringify({ clearanceId: clearance.clearanceId, hmac: clearance.signature, ledgerHash: clearance.ledgerHash }),
         });
         const j = await r.json();
-        setVerify({ state: "done", valid: j.valid === true, ledgerIndex: j.ledgerIndex });
+        /* a newer payment must never be overwritten by this stale verification */
+        if (verifyForRef.current !== forId) return;
+        if (!r.ok) setVerify({ state: "done", valid: undefined });
+        else setVerify({ state: "done", valid: j.valid === true, ledgerIndex: j.ledgerIndex });
       } catch {
-        setVerify({ state: "done", valid: false });
+        if (verifyForRef.current === forId) setVerify({ state: "done", valid: undefined });
       }
     };
 
-    const gateNames = ["CIS-8004 identity", "Confirmation-of-Payee", "Mandate caps & WOTS PQ", "Kill-switch & replay"];
+    const timeline = ["Identity", "Payee", "Limit", "Lock"];
+    const running = busy || (gates.length > 0 && revealCount < gates.length);
+    const tone: "idle" | "run" | "pass" | "fail" =
+      running ? "run" : stamp?.kind === "cleared" ? "pass" : stamp?.kind === "blocked" ? "fail" : "idle";
+
+    /* split the trailing look-alike character so the extra x is visible
+       without ever telling the user which handle is the verified one */
+    const splitHandle = (h: string) => {
+      const core = h.slice(0, -1);
+      return (
+        <span className="as-handle-text mono">
+          {core}<span className="as-handle-tail">{h.slice(-1)}</span>
+        </span>
+      );
+    };
 
     return (
-      <section className="as-card as-arena" {...bindSource?.()}>
-        <header className="as-card-head">
-          <div>
-            <div className="as-card-eyebrow">Live firewall arena</div>
-            <h3 className="as-card-title">Try to break it</h3>
+      <section className="as-card as-arena" {...bindSource?.()} aria-label="Payment review arena">
+        <div className="as-request">
+          <div className="as-micro">Payment request</div>
+          <div className="as-amount">
+            {amount >= 1000 ? `$${amount.toLocaleString()}.00` : "$120.00".split("").map((ch, i) => (
+              <span key={i} className={i > 4 ? "as-amount-cents" : undefined}>{ch}</span>
+            ))}
           </div>
-          <span className="as-badge as-badge-ok">server-enforced</span>
-        </header>
+          <h3 className="as-arena-q">{amount === 50000 ? "Limit test · $250 per payment" : "Which payee would you trust?"}</h3>
+          <p className="as-arena-demo">Demo payment. No money moves.</p>
 
-        <div className="as-arena-pads">
-          <button className="as-arena-pad atk" disabled={busy} onClick={() => void fire("spoof")}>
-            <span className="as-arena-pad-icon">🎭</span>
-            <span className="as-arena-pad-label">Spoof {props.spoofHandle}</span>
-            <span className="as-arena-pad-sub">look-alike payee</span>
-          </button>
-          <button className="as-arena-pad atk" disabled={busy} onClick={() => void fire("drain")}>
-            <span className="as-arena-pad-icon">💸</span>
-            <span className="as-arena-pad-label">Drain $50,000</span>
-            <span className="as-arena-pad-sub">200× over cap</span>
-          </button>
-          <button className="as-arena-pad good" disabled={busy} onClick={() => void fire("pay")}>
-            <span className="as-arena-pad-icon">✅</span>
-            <span className="as-arena-pad-label">Pay $120 verified</span>
-            <span className="as-arena-pad-sub">legit payment</span>
-          </button>
-          <button
-            className="as-arena-pad kill"
-            disabled={busy}
-            onClick={() => {
-              playArmAlert();
-              void triggerAction("Open kill-switch", undefined, {
-                steps: [{ type: "custom_action", name: "ToAssistant", params: { prompt: "Show the kill-switch console — arm the two-step revocation and the hash-chained audit trail" } }],
-              } as unknown as ActionPlan);
-            }}
-          >
-            <span className="as-arena-pad-icon">🔴</span>
-            <span className="as-arena-pad-label">Pull kill-switch</span>
-            <span className="as-arena-pad-sub">armed revocation</span>
-          </button>
+          <div className="as-payees">
+            {[props.spoofHandle, props.verifiedHandle].map((h) => (
+              <button
+                key={h}
+                className={`as-arena-pad as-payee ${h === props.verifiedHandle ? "good" : "atk"}${selected === h ? " is-selected" : ""}`}
+                disabled={busy}
+                aria-label={"Check $120 for " + h}
+                onClick={() => void fire("pay", h)}
+              >
+                <UserRound size={17} aria-hidden className="as-payee-icon" />
+                <span className="as-payee-body">
+                  {splitHandle(h)}
+                  {amount !== 120 ? <span className="as-payee-sub">Check $120</span> : null}
+                </span>
+                <ArrowRight size={15} aria-hidden className="as-payee-arrow" />
+              </button>
+            ))}
+          </div>
+
+          <div className="as-arena-secondary">
+            <button className="as-arena-pad as-mini" disabled={busy} onClick={() => void fire("drain", props.verifiedHandle)}>
+              Test $50,000
+            </button>
+            <button
+              className="as-arena-pad kill as-mini"
+              disabled={busy}
+              onClick={() => {
+                playArmAlert();
+                void triggerAction("Open kill-switch", undefined, {
+                  steps: [{ type: ACTION_STEPS.ToAssistant, message: "Show the kill-switch console" }],
+                } as unknown as ActionPlan);
+              }}
+            >
+              Open kill-switch
+            </button>
+          </div>
         </div>
 
-        {gates.length > 0 ? (
-          <div className="as-arena-gates">
-            {[1, 2, 3, 4].map((n) => {
-              const serverRow = gates.find((x) => x.gate === n);
-              const revealed = serverRow !== undefined && revealCount >= gates.indexOf(serverRow) + 1;
-              const state = revealed ? serverRow?.result ?? "pending" : "pending";
-              return (
-                <div key={n} className={`as-gate st-${state === "pass" ? "pass" : state === "blocked" ? "danger" : "pending"}${revealed ? " is-lit" : ""}`}>
-                  <span className="as-gate-num mono">{n}</span>
-                  <div className="as-gate-body">
-                    <div className="as-gate-name">{serverRow?.name ?? gateNames[n - 1]}</div>
-                    <div className="as-gate-detail">{revealed ? serverRow?.detail ?? "" : "···"}</div>
+        <div className="as-decision">
+          <ShieldArtwork tone={tone} />
+          <div className="as-decision-status" aria-live="polite">
+            {stamp && !running ? (
+              <div className={`as-arena-stamp ${stamp.kind}`}>
+                <div className="as-arena-stamp-title">{stamp.title}</div>
+                <div className="as-arena-stamp-sub">{stamp.sub}</div>
+                {stamp.kind === "cleared" && clearance ? (
+                  <div className="as-arena-verify">
+                    <button className="as-btn as-btn-gold as-btn-sm" onClick={() => void verifySig()} disabled={verify.state === "checking"}>
+                      {verify.state === "checking" ? "Verifying…" : "Verify receipt"}
+                    </button>
+                    {verify.state === "done" ? (
+                      <span className={`as-verify-line mono ${verify.valid === undefined ? "" : verify.valid ? "ok" : "bad"}`}>
+                        {verify.valid === undefined ? "Verification unavailable — try again" : verify.valid ? `Receipt verified · ledger #${verify.ledgerIndex}` : "Receipt invalid"}
+                      </span>
+                    ) : null}
                   </div>
-                  <span className={`as-gate-state ${state}`}>
-                    {state === "pass" ? "PASS" : state === "blocked" ? "403" : "···"}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <p className="as-note" style={{ margin: "4px 0 0" }}>Fire an attack — every shot hits the real server pipeline. Nothing is simulated.</p>
-        )}
-
-        {stamp && revealCount >= gates.length && gates.length > 0 ? (
-          <div className={`as-arena-stamp ${stamp.kind}`}>
-            <div className="as-arena-stamp-title mono">{stamp.title}</div>
-            <div className="as-arena-stamp-sub">{stamp.sub}</div>
-            {stamp.kind === "cleared" && clearance ? (
-              <div className="as-arena-verify">
-                <button className="as-btn as-btn-gold as-btn-sm" onClick={() => void verifySig()} disabled={verify.state === "checking"}>
-                  {verify.state === "checking" ? "Verifying…" : "⚿ Verify Signature"}
-                </button>
-                {verify.state === "done" ? (
-                  <span className={`as-verify-line mono ${verify.valid ? "ok" : "bad"}`}>
-                    {verify.valid ? `HMAC-SHA256 VERIFIED · Ledger #${verify.ledgerIndex}` : "✗ INVALID RECEIPT"}
-                  </span>
                 ) : null}
               </div>
-            ) : null}
+            ) : (
+              <div className="as-decision-idle">
+                {running ? "Running server checks…" : "Pick a payee — the server runs four checks."}
+              </div>
+            )}
           </div>
-        ) : null}
+
+          <ol className="as-gate-line">
+            {timeline.map((label, i) => {
+              const n = i + 1;
+              const serverRow = gates.find((x) => x.gate === n);
+              const revealed = serverRow !== undefined && revealCount >= gates.indexOf(serverRow) + 1;
+              const state = revealed ? serverRow?.result ?? "skip" : gates.length > 0 && !serverRow && revealCount >= gates.length ? "skip" : "wait";
+              return (
+                <li key={n} className={`as-gl st-${state}`}>
+                  <span className="as-gl-dot" aria-hidden="true" />
+                  <span className="as-gl-label">{label}</span>
+                  <span className="as-gl-state mono">
+                    {state === "pass" ? "Pass" : state === "blocked" ? "Blocked" : state === "skip" ? "Not run" : running ? "···" : "—"}
+                  </span>
+                  {revealed && serverRow?.detail ? (
+                    <details className="as-gl-details">
+                      <summary>detail</summary>
+                      <p>{serverRow.detail}</p>
+                    </details>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ol>
+        </div>
       </section>
     );
   },
@@ -1393,24 +1470,52 @@ const ShieldDeck = defineComponent({
     mode: z.enum(["audit", "protocol", "mandate", "attack", "killswitch", "lookup", "overview"]).describe("Screen mode"),
     children: z.array(sectionRef).describe("Ordered section components"),
   }),
-  component: ({ props, renderNode, bindSource }) => (
-    <div className="as-deck" data-mode={props.mode} {...bindSource?.()}>
-      <header className="as-deck-head">
-        <div>
-          <h2 className="as-deck-title">{props.title}</h2>
-          <p className="as-deck-sub">{props.subtitle}</p>
-        </div>
-        <span className="as-deck-mode mono">{props.mode}</span>
-      </header>
-      <div className="as-deck-grid">
-        {props.children.map((c, i) => (
-          <div key={i} className="as-deck-cell" data-kind={(c as { typeName?: string }).typeName}>
-            {renderNode(c)}
+  component: ({ props, renderNode, bindSource }) => {
+    /* audit mode with the arena leading: the hero IS the screen — verdict,
+       metrics, identity, log and secondary actions collapse into a native
+       evidence drawer so the review reads like a product, not a dashboard */
+    const typeOf = (c: unknown) => (c as { typeName?: string; type?: string; name?: string } | null | undefined)?.typeName
+      ?? (c as { type?: string } | null | undefined)?.type ?? (c as { name?: string } | null | undefined)?.name;
+    const arenaFirst = props.mode === "audit" && props.children.length > 0 && typeOf(props.children[0]) === "FirewallArena";
+    const hero = arenaFirst ? props.children[0] : null;
+    const rest = arenaFirst ? props.children.slice(1) : props.children;
+    return (
+      <div className={`as-deck${arenaFirst ? " as-deck-arenafirst" : ""}`} data-mode={props.mode} {...bindSource?.()}>
+        <header className="as-deck-head">
+          <div>
+            <h2 className="as-deck-title">{props.title}</h2>
+            <p className="as-deck-sub">{props.subtitle}</p>
           </div>
-        ))}
+          <span className="as-deck-mode mono">{props.mode}</span>
+        </header>
+        <div className="as-deck-grid">
+          {hero ? (
+            <div key="hero" className="as-deck-cell" data-kind="FirewallArena">
+              {renderNode(hero)}
+            </div>
+          ) : null}
+          {arenaFirst ? (
+            <details className="as-deck-cell as-evidence" data-kind="evidence">
+              <summary>Identity &amp; evidence</summary>
+              <div className="as-evidence-body">
+                {rest.map((c, i) => (
+                  <div key={i} className="as-deck-cell" data-kind={typeOf(c)}>
+                    {renderNode(c)}
+                  </div>
+                ))}
+              </div>
+            </details>
+          ) : (
+            rest.map((c, i) => (
+              <div key={i} className="as-deck-cell" data-kind={typeOf(c)}>
+                {renderNode(c)}
+              </div>
+            ))
+          )}
+        </div>
       </div>
-    </div>
-  ),
+    );
+  },
 });
 
 /* ------------------------------------------------------------------ */
