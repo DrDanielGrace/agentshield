@@ -264,13 +264,24 @@ function sendJson(res: ServerResponse, status: number, data: unknown) {
   send(res, status, JSON.stringify(data), "application/json; charset=utf-8");
 }
 
-function sendFile(res: ServerResponse, filePath: string, immutable = false) {
+function sendFile(res: ServerResponse, filePath: string, immutable = false, headOnly = false) {
   const ext = path.extname(filePath).toLowerCase();
+  const isMedia = ext === ".png" || ext === ".svg" || ext === ".ico" || ext === ".woff2";
+  const cacheControl = immutable
+    ? "public, max-age=31536000, immutable"
+    : isMedia
+      ? "public, max-age=3600"
+      : "no-store";
   res.writeHead(200, {
     "content-type": MIME[ext] ?? "application/octet-stream",
-    "cache-control": immutable ? "public, max-age=31536000, immutable" : "no-store",
+    "content-length": String(statSync(filePath).size),
+    "cache-control": cacheControl,
     ...SEC_HEADERS,
   });
+  if (headOnly) {
+    res.end();
+    return;
+  }
   createReadStream(filePath).pipe(res);
 }
 
@@ -476,17 +487,17 @@ async function handleAuditReport(res: ServerResponse, format: string) {
 /* Router                                                              */
 /* ------------------------------------------------------------------ */
 
-function staticFrom(dir: string, rel: string, res: ServerResponse, spaFallback = false): boolean {
+function staticFrom(dir: string, rel: string, res: ServerResponse, spaFallback = false, headOnly = false): boolean {
   if (!dir) return false;
   const p = safeJoin(dir, rel);
   if (p && existsSync(p) && statSync(p).isFile()) {
-    sendFile(res, p, /\.[0-9a-z]{8}\./i.test(path.basename(p)));
+    sendFile(res, p, /\.[0-9a-z]{8}\./i.test(path.basename(p)), headOnly);
     return true;
   }
   if (spaFallback) {
     const index = path.join(dir, "index.html");
     if (existsSync(index)) {
-      sendFile(res, index);
+      sendFile(res, index, false, headOnly);
       return true;
     }
   }
@@ -497,24 +508,26 @@ async function route(req: IncomingMessage, res: ServerResponse) {
   const url = new URL(req.url ?? "/", `http://${req.headers.host ?? "localhost"}`);
   const pathname = url.pathname;
   const method = req.method ?? "GET";
+  const isRead = method === "GET" || method === "HEAD";
+  const headOnly = method === "HEAD";
 
-  if (method === "GET" && pathname === "/") {
+  if (isRead && pathname === "/") {
     res.writeHead(302, { location: "/openui" });
     res.end();
     return;
   }
 
-  if (method === "GET" && (pathname === "/openui" || pathname === "/openui/")) {
-    sendFile(res, path.join(VIEWS_DIR, "openui-hub.html"));
+  if (isRead && (pathname === "/openui" || pathname === "/openui/")) {
+    sendFile(res, path.join(VIEWS_DIR, "openui-hub.html"), false, headOnly);
     return;
   }
 
-  if (method === "GET" && (pathname === "/openui/godot" || pathname === "/openui/godot/")) {
-    sendFile(res, path.join(VIEWS_DIR, "openui-godot.html"));
+  if (isRead && (pathname === "/openui/godot" || pathname === "/openui/godot/")) {
+    sendFile(res, path.join(VIEWS_DIR, "openui-godot.html"), false, headOnly);
     return;
   }
 
-  if (method === "GET" && pathname.startsWith("/openui/assets/")) {
+  if (isRead && pathname.startsWith("/openui/assets/")) {
     const rel = pathname.slice("/openui/assets/".length);
     const candidates = [
       safeJoin(VIEWS_DIR, rel),
@@ -522,7 +535,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     ].filter(Boolean) as string[];
     const hit = candidates.find((p) => existsSync(p) && statSync(p).isFile());
     if (hit) {
-      sendFile(res, hit);
+      sendFile(res, hit, false, headOnly);
       return;
     }
     send(res, 404, "not found");
@@ -530,11 +543,11 @@ async function route(req: IncomingMessage, res: ServerResponse) {
   }
 
   /* root-level /assets (wordmark mask + favicon referenced by cg-shell.css) */
-  if (method === "GET" && pathname.startsWith("/assets/")) {
+  if (isRead && pathname.startsWith("/assets/")) {
     const rel = pathname.slice("/assets/".length);
     const p = safeJoin(path.join(VIEWS_DIR, "assets"), rel);
     if (p && existsSync(p) && statSync(p).isFile()) {
-      sendFile(res, p);
+      sendFile(res, p, false, headOnly);
       return;
     }
     send(res, 404, "not found");
@@ -693,9 +706,9 @@ async function route(req: IncomingMessage, res: ServerResponse) {
   }
 
   /* ---------- SPA ---------- */
-  if (method === "GET" && (pathname === "/openui/agentshield" || pathname.startsWith("/openui/agentshield/"))) {
+  if (isRead && (pathname === "/openui/agentshield" || pathname.startsWith("/openui/agentshield/"))) {
     const rel = pathname === "/openui/agentshield" ? "index.html" : pathname.slice("/openui/agentshield/".length);
-    if (CLIENT_DIR && staticFrom(CLIENT_DIR, rel === "index.html" ? "index.html" : rel, res, true)) return;
+    if (CLIENT_DIR && staticFrom(CLIENT_DIR, rel === "index.html" ? "index.html" : rel, res, true, headOnly)) return;
     send(res, 503, "SPA not built — run npm run build");
     return;
   }
