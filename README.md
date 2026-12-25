@@ -1,5 +1,7 @@
 # AgentShield — AI Agent Firewall & Live Commerce Workbench
 
+![OSS Club · Winter ’27](./oss-club-light.svg)
+
 **OpenUI "Burn The Chat" Buildathon · Application Track** — plus the Creative Grace `/openui` zero-chat showcase hub.
 
 AgentShield streams real [OpenUI Lang 1.0](https://openui.com/docs/openui-lang) programs — never chat bubbles — to render a live security cockpit grounded in real on-chain telemetry:
